@@ -1,0 +1,75 @@
+{
+  "id": "rate-limiter",
+  "track": "system-design",
+  "title": "System design: Rate limiter",
+  "concepts": [
+    "Token bucket",
+    "HTTP 429",
+    "Burst protection"
+  ],
+  "traffic": {
+    "minRps": 50,
+    "maxRps": 450,
+    "defaultRps": 350,
+    "targetRps": 350,
+    "tradeoff": "A strict rate limiter keeps your API alive during bots or spikes, but setting the limit too low can accidentally block real users with HTTP 429."
+  },
+  "steps": [
+    {
+      "id": "rl-1-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place the Backend server. A sudden bot spike pushes traffic to 350 RPS and turns it red!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "Without protection, one abusive client can exhaust the entire 120 RPS server.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "rl-2-limiter",
+      "type": "place",
+      "block": "rateLimiter",
+      "instruction": "Add a Rate limiter in front of the Backend to cap burst requests.",
+      "hint": "Place the Rate limiter block onto the canvas.",
+      "success": "Excess requests get 429 Too Many Requests — your Backend stays healthy at 110 RPS!",
+      "adds": [
+        { "type": "addBlock", "id": "rl-1", "kind": "rateLimiter" },
+        { "type": "addConnection", "from": "rl-1", "to": "backend-1", "label": "Allowed" }
+      ]
+    },
+    {
+      "id": "rl-3-algo",
+      "type": "choice",
+      "instruction": "From Alex Xu Ch. 4: Which status code should a rate limiter return when a client exceeds its quota?",
+      "question": "Choose the right HTTP status code:",
+      "hint": "There is a dedicated 4xx code meaning 'too many requests'.",
+      "success": "HTTP 429 tells well-behaved clients to slow down and retry later.",
+      "options": [
+        {
+          "id": "status-429",
+          "label": "429 Too Many Requests",
+          "correct": true,
+          "consequence": "Clients can back off cleanly using the Retry-After header."
+        },
+        {
+          "id": "status-200",
+          "label": "200 OK with empty JSON",
+          "correct": false,
+          "consequence": "Clients think their request succeeded and keep retrying aggressively."
+        },
+        {
+          "id": "status-500",
+          "label": "500 Internal Server Error",
+          "correct": false,
+          "consequence": "500 triggers server outage alerts even though your API is protecting itself properly."
+        }
+      ]
+    },
+    {
+      "id": "rl-4-run",
+      "type": "run",
+      "instruction": "Confirm Backend is green even at 350 RPS, then finish the level.",
+      "hint": "Press Finish level when ready.",
+      "success": "Nice! Your API is protected against traffic spikes and DoS bursts."
+    }
+  ]
+}

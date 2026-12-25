@@ -1,0 +1,170 @@
+{
+  "id": "users-posts",
+  "track": "database",
+  "title": "Database: Users and posts",
+  "concepts": [
+    "Primary keys",
+    "Foreign keys",
+    "Indexes"
+  ],
+  "steps": [
+    {
+      "id": "db-1-users",
+      "type": "place",
+      "block": "usersTable",
+      "instruction": "Create the users table to store accounts.",
+      "hint": "Drag users table onto the canvas (or tap it then tap the canvas).",
+      "success": "Each row in users represents one account.",
+      "adds": [{ "type": "addBlock", "id": "users-1", "kind": "usersTable" }]
+    },
+    {
+      "id": "db-2-posts",
+      "type": "place",
+      "block": "postsTable",
+      "instruction": "Create the posts table to store articles written by users.",
+      "hint": "Place the posts table block on the canvas.",
+      "success": "Each row in posts stores one post.",
+      "adds": [{ "type": "addBlock", "id": "posts-1", "kind": "postsTable" }]
+    },
+    {
+      "id": "db-3-connect",
+      "type": "connect",
+      "from": "postsTable",
+      "to": "usersTable",
+      "instruction": "Connect posts to users so every post belongs to an author.",
+      "hint": "Tap posts table then users table.",
+      "success": "Many posts can reference a single user (a one-to-many relationship).",
+      "wrongDirectionMessage": "The reference lives on the posts table (user_id). Connect posts table to users table.",
+      "adds": [{ "type": "addConnection", "from": "posts-1", "to": "users-1", "label": "FK" }]
+    },
+    {
+      "id": "db-4-pk",
+      "type": "choice",
+      "instruction": "Which column should uniquely identify every row in users?",
+      "question": "Choose the primary key for users:",
+      "hint": "A primary key must be unique and never change.",
+      "success": "A dedicated id primary key guarantees uniqueness even if a user changes their email or name.",
+      "options": [
+        {
+          "id": "pk-id",
+          "label": "id (PRIMARY KEY)",
+          "correct": true,
+          "consequence": "Every row has a stable, unique identifier."
+        },
+        {
+          "id": "pk-name",
+          "label": "full_name",
+          "correct": false,
+          "consequence": "Two people can share the same name, breaking uniqueness."
+        },
+        {
+          "id": "pk-none",
+          "label": "No primary key",
+          "correct": false,
+          "consequence": "Other tables cannot reliably point to a specific user row."
+        }
+      ],
+      "adds": [
+        { "type": "addBlock", "id": "pk-1", "kind": "primaryKey", "parent": "users-1" }
+      ]
+    },
+    {
+      "id": "db-5-fk",
+      "type": "choice",
+      "instruction": "How should posts remember who wrote each post?",
+      "question": "Choose how to link posts to users:",
+      "hint": "The database should prevent orphan posts pointing to fake user IDs.",
+      "success": "A foreign key (posts.user_id REFERENCES users.id) enforces valid relationships automatically.",
+      "options": [
+        {
+          "id": "fk-user-id",
+          "label": "Foreign key posts.user_id REFERENCES users(id)",
+          "correct": true,
+          "consequence": "PostgreSQL rejects posts pointing to a user that does not exist."
+        },
+        {
+          "id": "author-text",
+          "label": "Store author_name as plain text on every post",
+          "correct": false,
+          "consequence": "Renaming a user leaves old names stale on thousands of posts."
+        }
+      ],
+      "adds": [
+        { "type": "addBlock", "id": "fk-1", "kind": "foreignKey", "parent": "posts-1" }
+      ]
+    },
+    {
+      "id": "db-6-index",
+      "type": "choice",
+      "instruction": "Users often view a profile page listing all their posts. How do you keep that query fast?",
+      "question": "Choose how to speed up finding one user's posts:",
+      "hint": "Without a helper structure, PostgreSQL scans every single row in posts.",
+      "success": "An index on posts(user_id) lets PostgreSQL jump straight to that user's posts.",
+      "options": [
+        {
+          "id": "index-user-id",
+          "label": "Add an index on posts(user_id)",
+          "correct": true,
+          "consequence": "Lookups stay fast even when posts grows to millions of rows."
+        },
+        {
+          "id": "no-index",
+          "label": "Scan the whole posts table every time",
+          "correct": false,
+          "consequence": "Queries get slower and slower as the table grows."
+        },
+        {
+          "id": "duplicate-table",
+          "label": "Create a separate posts table per user",
+          "correct": false,
+          "consequence": "Managing thousands of tables makes queries and migrations a nightmare."
+        }
+      ],
+      "adds": [
+        { "type": "addBlock", "id": "index-1", "kind": "dbIndex", "parent": "posts-1" }
+      ]
+    },
+    {
+      "id": "db-7-run",
+      "type": "run",
+      "instruction": "Run a query to fetch one user's posts using the index.",
+      "hint": "Press Play or Step to trace the query.",
+      "success": "Your relational schema is clean, safe, and fast!"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "db-fetch-user-posts",
+      "title": "Fetch one user's posts",
+      "hops": [
+        { "from": "users-1", "to": "pk-1", "log": "Query looks up user by primary key (users.id).", "result": "ok" },
+        { "from": "pk-1", "to": "index-1", "log": "Database uses idx_posts_user_id instead of scanning all posts.", "result": "ok" },
+        { "from": "index-1", "to": "fk-1", "log": "Matching rows share foreign key posts.user_id = users.id.", "result": "ok" },
+        { "from": "fk-1", "to": "posts-1", "log": "Returns the user's posts in milliseconds.", "result": "ok" }
+      ]
+    }
+  ],
+  "recap": {
+    "question": "Why add an index on posts.user_id when you already have a foreign key?",
+    "options": [
+      {
+        "id": "db-recap-ok",
+        "label": "PostgreSQL does not automatically index foreign key columns, so an index keeps lookups fast.",
+        "correct": true,
+        "consequence": "Correct! Foreign keys enforce integrity, while indexes speed up queries."
+      },
+      {
+        "id": "db-recap-bad-1",
+        "label": "Without an index, foreign keys allow duplicate user_id values to break.",
+        "correct": false,
+        "consequence": "One user is supposed to have multiple posts — the index is for speed, not uniqueness."
+      },
+      {
+        "id": "db-recap-bad-2",
+        "label": "Indexes encrypt the post titles on disk.",
+        "correct": false,
+        "consequence": "Indexes are sorted lookup structures, not encryption."
+      }
+    ]
+  }
+}

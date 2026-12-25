@@ -1,0 +1,69 @@
+{
+  "id": "saga-pattern",
+  "track": "system-design",
+  "title": "Microservices: Saga pattern",
+  "concepts": [
+    "Distributed workflows",
+    "Compensating actions",
+    "Eventual consistency"
+  ],
+  "traffic": {
+    "minRps": 60,
+    "maxRps": 300,
+    "defaultRps": 220,
+    "targetRps": 220,
+    "tradeoff": "Sagas keep microservices loosely coupled without blocking global locks, but you must design idempotent steps and compensating rollback actions when a later step fails."
+  },
+  "steps": [
+    {
+      "id": "ms3-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place the Order service. Locking Order, Payment, and Inventory synchronously overloads it at 220 RPS!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "Distributed 2-phase locks hold resources hostage and stall under load.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "ms3-saga",
+      "type": "place",
+      "block": "sagaOrchestrator",
+      "instruction": "Add a Saga coordinator to run local transactions with compensating rollback steps.",
+      "hint": "Place the Saga coordinator block onto the canvas.",
+      "success": "Each service commits locally and rolls back with a compensating action if needed!",
+      "adds": [
+        { "type": "addBlock", "id": "saga-1", "kind": "sagaOrchestrator" },
+        { "type": "addConnection", "from": "backend-1", "to": "saga-1", "label": "Workflow" }
+      ]
+    },
+    {
+      "id": "ms3-rollback",
+      "type": "choice",
+      "instruction": "From Building Microservices: Payment succeeded, but Inventory is out of stock. How does a Saga undo the payment?",
+      "question": "Choose the Saga rollback mechanism:",
+      "hint": "Local transactions have already committed, so SQL ROLLBACK cannot undo them.",
+      "success": "Right! A compensating action issues a refund event to restore consistency.",
+      "options": [
+        {
+          "id": "compensating-tx",
+          "label": "Run a compensating action (such as issuing a refund transaction)",
+          "correct": true,
+          "consequence": "Every step in a saga should define its own undo action."
+        },
+        {
+          "id": "sql-rollback",
+          "label": "Run a single SQL ROLLBACK across all microservices' databases",
+          "correct": false,
+          "consequence": "Each microservice owns its own database, so a single SQL rollback cannot span them."
+        }
+      ]
+    },
+    {
+      "id": "ms3-run",
+      "type": "run",
+      "instruction": "Confirm the Order service is green at 220 RPS, then finish.",
+      "hint": "Press Finish level when ready.",
+      "success": "Level complete! You now know how microservices handle multi-step workflows safely."
+    }
+  ]
+}

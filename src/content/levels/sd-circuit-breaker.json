@@ -1,0 +1,69 @@
+{
+  "id": "circuit-breaker",
+  "track": "system-design",
+  "title": "Microservices: Circuit breaker",
+  "concepts": [
+    "Cascading failures",
+    "Fail-fast fallbacks",
+    "Open / Half-Open / Closed"
+  ],
+  "traffic": {
+    "minRps": 50,
+    "maxRps": 320,
+    "defaultRps": 240,
+    "targetRps": 240,
+    "tradeoff": "A circuit breaker prevents cascading crashes by failing fast with a fallback, but some users temporarily see degraded or cached responses until the failing service recovers."
+  },
+  "steps": [
+    {
+      "id": "ms2-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place the downstream Backend service. Retry storms push it to 240 RPS and turn it red!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "When a slow service piles up retries, upstream callers run out of threads too.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "ms2-cb",
+      "type": "place",
+      "block": "circuitBreaker",
+      "instruction": "Add a Circuit breaker to trip open on repeated failures and stop retry storms.",
+      "hint": "Place the Circuit breaker block onto the canvas.",
+      "success": "Fast-failing requests protect the backend — load drops safely under 120 RPS!",
+      "adds": [
+        { "type": "addBlock", "id": "cb-1", "kind": "circuitBreaker" },
+        { "type": "addConnection", "from": "cb-1", "to": "backend-1", "label": "Protected" }
+      ]
+    },
+    {
+      "id": "ms2-state",
+      "type": "choice",
+      "instruction": "From Building Microservices: How does an OPEN circuit breaker check whether a failed service has recovered?",
+      "question": "Pick the recovery state:",
+      "hint": "It lets a tiny number of probe requests through first.",
+      "success": "Half-Open sends a few test calls — if they succeed, the circuit closes back to normal.",
+      "options": [
+        {
+          "id": "half-open",
+          "label": "It enters Half-Open and lets a few probe requests test recovery",
+          "correct": true,
+          "consequence": "This avoids slamming a freshly restarted service with full traffic immediately."
+        },
+        {
+          "id": "never-retry",
+          "label": "It stays open forever until someone manually restarts the app",
+          "correct": false,
+          "consequence": "A circuit breaker automatically probes recovery after a cooldown timer."
+        }
+      ]
+    },
+    {
+      "id": "ms2-run",
+      "type": "run",
+      "instruction": "Verify the Backend stays healthy at 240 RPS, then finish.",
+      "hint": "Press Finish level when ready.",
+      "success": "Awesome! Your system is resilient against cascading failures."
+    }
+  ]
+}

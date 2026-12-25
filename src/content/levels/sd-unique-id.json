@@ -1,0 +1,81 @@
+{
+  "id": "unique-id",
+  "track": "system-design",
+  "title": "Alex Xu: Unique ID generator",
+  "concepts": [
+    "Snowflake 64-bit IDs",
+    "Time-sortable keys",
+    "Clock skew trade-off"
+  ],
+  "traffic": {
+    "minRps": 80,
+    "maxRps": 380,
+    "defaultRps": 300,
+    "targetRps": 300,
+    "tradeoff": "Snowflake IDs generate unique, time-sortable 64-bit integers with zero database coordination, but require synced clocks (NTP) so clock skew never produces duplicate IDs."
+  },
+  "steps": [
+    {
+      "id": "uid-1-db",
+      "type": "place",
+      "block": "database",
+      "instruction": "Place a single Database generating auto-increment IDs. At 300 RPS across regions, it becomes a bottleneck!",
+      "hint": "Place the Database block onto the canvas.",
+      "success": "One central SQL counter limits throughput and creates a single point of failure.",
+      "adds": [{ "type": "addBlock", "id": "database-1", "kind": "database" }]
+    },
+    {
+      "id": "uid-2-gen",
+      "type": "place",
+      "block": "idGenerator",
+      "instruction": "Add a Snowflake-style ID generator combining timestamp + machine ID + sequence.",
+      "hint": "Place the ID generator block onto the canvas.",
+      "success": "Every node can generate thousands of unique, roughly time-sorted 64-bit IDs per millisecond!",
+      "adds": [
+        { "type": "addBlock", "id": "idgen-1", "kind": "idGenerator" },
+        { "type": "addConnection", "from": "idgen-1", "to": "database-1", "label": "64-bit ID" }
+      ]
+    },
+    {
+      "id": "uid-3-cache",
+      "type": "place",
+      "block": "cache",
+      "instruction": "Add a Cache in front to absorb repeated reads and bring database load safely under 200 RPS.",
+      "hint": "Place the Cache block onto the canvas.",
+      "success": "Your database drops from 300 RPS to 60 RPS — healthy and globally scalable!",
+      "adds": [
+        { "type": "addBlock", "id": "cache-1", "kind": "cache" },
+        { "type": "addConnection", "from": "cache-1", "to": "database-1", "label": "Miss (20%)" }
+      ]
+    },
+    {
+      "id": "uid-4-sort",
+      "type": "choice",
+      "instruction": "From Alex Xu Ch. 7: Why choose a Snowflake ID over a random UUIDv4 for a database primary key?",
+      "question": "Pick the advantage of Snowflake IDs:",
+      "hint": "Think about fitting in 64 bits and keeping recent records together in a B-Tree index.",
+      "success": "Yes! Snowflake IDs are 64 bits (half of UUID's 128 bits) and sortable by creation time.",
+      "options": [
+        {
+          "id": "sortable-64bit",
+          "label": "They are smaller (64-bit) and sortable by time, which keeps DB indexes compact",
+          "correct": true,
+          "consequence": "Time-ordered inserts append neatly instead of fragmenting B-Tree index pages."
+        },
+        {
+          "id": "no-timestamp",
+          "label": "They are completely random strings with no time order",
+          "correct": false,
+          "consequence": "Random strings describe UUIDv4; Snowflake embeds a timestamp first for ordering."
+        }
+      ]
+    },
+    {
+      "id": "uid-5-run",
+      "type": "run",
+      "instruction": "Confirm the Database stays green at 300 RPS, then finish.",
+      "hint": "Press Finish level when ready.",
+      "success": "Great! You designed a distributed Snowflake ID generator."
+    }
+  ]
+}

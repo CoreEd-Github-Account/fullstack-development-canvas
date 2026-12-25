@@ -1,0 +1,81 @@
+{
+  "id": "load-balancer",
+  "track": "system-design",
+  "title": "System design: Load balancer",
+  "concepts": [
+    "Horizontal scaling",
+    "Load balancing",
+    "Health checks"
+  ],
+  "traffic": {
+    "minRps": 40,
+    "maxRps": 240,
+    "defaultRps": 200,
+    "targetRps": 200,
+    "tradeoff": "Load balancers add one extra network hop and require servers to stay stateless (no in-memory sessions), plus health checks to avoid routing traffic to a crashed server."
+  },
+  "steps": [
+    {
+      "id": "sd1-backend-1",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Start with one Backend server (capacity: 120 RPS). Watch it turn red at 200 RPS!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "At 200 RPS, a single 120 RPS server is overloaded.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "sd1-lb",
+      "type": "place",
+      "block": "loadBalancer",
+      "instruction": "Add a Load balancer in front to distribute incoming requests.",
+      "hint": "Place the Load balancer block.",
+      "success": "The load balancer can now split requests across multiple backend servers.",
+      "adds": [
+        { "type": "addBlock", "id": "lb-1", "kind": "loadBalancer" },
+        { "type": "addConnection", "from": "lb-1", "to": "backend-1", "label": "HTTP" }
+      ]
+    },
+    {
+      "id": "sd1-backend-2",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Add a second Backend server so the load balancer can share the 200 RPS traffic.",
+      "hint": "Place another Backend block on the canvas.",
+      "success": "Traffic splits evenly: 100 RPS per server — both are healthy!",
+      "adds": [
+        { "type": "addBlock", "id": "backend-2", "kind": "backend" },
+        { "type": "addConnection", "from": "lb-1", "to": "backend-2", "label": "HTTP" }
+      ]
+    },
+    {
+      "id": "sd1-tradeoff",
+      "type": "choice",
+      "instruction": "What trade-off do you accept when adding a load balancer and a second server?",
+      "question": "Pick the real trade-off:",
+      "hint": "A user's next request might hit a different backend server.",
+      "success": "Yes! Servers should stay stateless (shared DB/cookie tokens) and you need health checks.",
+      "options": [
+        {
+          "id": "stateless-tradeoff",
+          "label": "Servers must stay stateless because requests can land on either server",
+          "correct": true,
+          "consequence": "Keeping sessions in signed cookies or Redis prevents random logouts."
+        },
+        {
+          "id": "no-db-needed",
+          "label": "You no longer need a database",
+          "correct": false,
+          "consequence": "Multiple servers still share the same persistent data in a database."
+        }
+      ]
+    },
+    {
+      "id": "sd1-run",
+      "type": "run",
+      "instruction": "Verify the traffic slider shows all servers healthy at 200 RPS, then finish the level.",
+      "hint": "Try sliding traffic up and down to see overload vs healthy states.",
+      "success": "Level complete! Horizontal scaling handled 200 RPS cleanly."
+    }
+  ]
+}

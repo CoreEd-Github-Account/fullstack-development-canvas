@@ -1,0 +1,69 @@
+{
+  "id": "cache",
+  "track": "system-design",
+  "title": "System design: Cache",
+  "concepts": [
+    "Read-through caching",
+    "Cache hit ratio",
+    "Stale data trade-off"
+  ],
+  "traffic": {
+    "minRps": 50,
+    "maxRps": 500,
+    "defaultRps": 400,
+    "targetRps": 400,
+    "tradeoff": "A cache can return stale (outdated) data after an update until its TTL expires or the key is invalidated."
+  },
+  "steps": [
+    {
+      "id": "sd2-db",
+      "type": "place",
+      "block": "database",
+      "instruction": "Place the Database (capacity: 200 RPS). At 400 RPS of repeated reads it is overloaded!",
+      "hint": "Place the Database block onto the canvas.",
+      "success": "The database is getting hit with 400 RPS — double its 200 RPS capacity.",
+      "adds": [{ "type": "addBlock", "id": "database-1", "kind": "database" }]
+    },
+    {
+      "id": "sd2-cache",
+      "type": "place",
+      "block": "cache",
+      "instruction": "Add a Cache (e.g. Redis) to serve repeated reads in memory.",
+      "hint": "Place the Cache block onto the canvas.",
+      "success": "With an 80% cache hit ratio, database load drops from 400 RPS to 80 RPS — healthy!",
+      "adds": [
+        { "type": "addBlock", "id": "cache-1", "kind": "cache" },
+        { "type": "addConnection", "from": "cache-1", "to": "database-1", "label": "Miss (20%)" }
+      ]
+    },
+    {
+      "id": "sd2-tradeoff",
+      "type": "choice",
+      "instruction": "What is the main risk of caching database reads?",
+      "question": "Choose the caching trade-off:",
+      "hint": "Think about what happens immediately after a user edits their profile.",
+      "success": "Right! Caches can serve stale data until invalidated or expired with a TTL.",
+      "options": [
+        {
+          "id": "stale-data",
+          "label": "The cache can return old (stale) data until expired or invalidated",
+          "correct": true,
+          "consequence": "Setting a sensible TTL or invalidating on writes keeps data fresh."
+        },
+        {
+          "id": "deletes-rows",
+          "label": "The cache permanently deletes rows from PostgreSQL",
+          "correct": false,
+          "consequence": "A cache only stores temporary copies for faster reads."
+        }
+      ]
+    },
+    {
+      "id": "sd2-run",
+      "type": "run",
+      "instruction": "Check that the Database is green at 400 RPS, then finish the level.",
+      "hint": "Press Finish level once you have explored the traffic slider.",
+      "success": "Great job! Caching protected the database from repeated read spikes."
+    }
+  ]
+}

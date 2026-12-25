@@ -1,0 +1,69 @@
+{
+  "id": "event-log",
+  "track": "system-design",
+  "title": "DDIA: Event log & streaming",
+  "concepts": [
+    "Partitioned logs",
+    "Event sourcing",
+    "Replayable consumers"
+  ],
+  "traffic": {
+    "minRps": 80,
+    "maxRps": 320,
+    "defaultRps": 250,
+    "targetRps": 250,
+    "tradeoff": "Immutable partitioned event logs let many services replay history independently, but downstream views become eventually consistent and logs consume more disk over time."
+  },
+  "steps": [
+    {
+      "id": "ddia3-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place the Backend service. Calling analytics, search, and email synchronously overloads it at 250 RPS!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "Fan-out calls inside one HTTP request make the backend slow and fragile.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "ddia3-log",
+      "type": "place",
+      "block": "eventLog",
+      "instruction": "Add a Partitioned event log (like Kafka) to record immutable events once.",
+      "hint": "Place the Event log block onto the canvas.",
+      "success": "Backend drops to 100 RPS! Any consumer can read and replay events from its own offset.",
+      "adds": [
+        { "type": "addBlock", "id": "log-1", "kind": "eventLog" },
+        { "type": "addConnection", "from": "backend-1", "to": "log-1", "label": "Append" }
+      ]
+    },
+    {
+      "id": "ddia3-replay",
+      "type": "choice",
+      "instruction": "From DDIA Ch. 11: What makes a partitioned log different from a simple delete-on-read message queue?",
+      "question": "Pick the key advantage of a partitioned log:",
+      "hint": "Think about what happens if a brand-new analytics service joins next week.",
+      "success": "Yes! Events stay in order on disk, so multiple consumers can replay history from any offset.",
+      "options": [
+        {
+          "id": "replayable-offsets",
+          "label": "Messages stay retained on disk so consumers can replay them from an offset",
+          "correct": true,
+          "consequence": "New services can rebuild their entire view from past events without touching the source DB."
+        },
+        {
+          "id": "deletes-immediately",
+          "label": "Each event is erased before any second consumer can see it",
+          "correct": false,
+          "consequence": "Erasing messages prevents replay and breaks independent fan-out consumers."
+        }
+      ]
+    },
+    {
+      "id": "ddia3-run",
+      "type": "run",
+      "instruction": "Confirm the Backend is healthy at 250 RPS, then finish the level.",
+      "hint": "Press Finish level when ready.",
+      "success": "Level complete! You now understand event-driven architectures from DDIA."
+    }
+  ]
+}

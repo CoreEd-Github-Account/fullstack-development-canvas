@@ -1,0 +1,93 @@
+{
+  "id": "blog-app",
+  "track": "project",
+  "title": "Project: Mini Blog Platform",
+  "concepts": [
+    "Relational tables",
+    "Foreign keys & indexes",
+    "Read caching"
+  ],
+  "steps": [
+    {
+      "id": "blog-1-users",
+      "type": "place",
+      "block": "usersTable",
+      "instruction": "Step 1: Place the users table to store blog authors.",
+      "hint": "Place the users table block onto the canvas.",
+      "success": "Every author gets a unique primary key id.",
+      "adds": [{ "type": "addBlock", "id": "users-1", "kind": "usersTable" }]
+    },
+    {
+      "id": "blog-2-posts",
+      "type": "place",
+      "block": "postsTable",
+      "instruction": "Step 2: Place the posts table to store blog articles.",
+      "hint": "Place the posts table block onto the canvas.",
+      "success": "Now posts and authors can be linked cleanly.",
+      "adds": [{ "type": "addBlock", "id": "posts-1", "kind": "postsTable" }]
+    },
+    {
+      "id": "blog-3-connect",
+      "type": "connect",
+      "from": "postsTable",
+      "to": "usersTable",
+      "instruction": "Step 3: Connect posts to users so every article references its author.",
+      "hint": "Connect posts table to users table.",
+      "success": "A foreign key (posts.user_id -> users.id) prevents orphan articles.",
+      "adds": [{ "type": "addConnection", "from": "posts-1", "to": "users-1", "label": "FK" }]
+    },
+    {
+      "id": "blog-4-index",
+      "type": "choice",
+      "instruction": "Step 4: Readers open author profile pages constantly. How do you keep loading an author's posts fast?",
+      "question": "Pick the database optimization:",
+      "hint": "Add a fast lookup structure on the foreign key column.",
+      "success": "Indexing posts(user_id) avoids scanning every article in the database.",
+      "options": [
+        {
+          "id": "blog-idx",
+          "label": "Add an index on posts(user_id)",
+          "correct": true,
+          "consequence": "Author profile queries stay fast even with millions of posts."
+        },
+        {
+          "id": "blog-scan",
+          "label": "Scan all posts from start to finish on every visit",
+          "correct": false,
+          "consequence": "The blog slows down badly as more articles are published."
+        }
+      ],
+      "adds": [{ "type": "addBlock", "id": "index-1", "kind": "dbIndex", "parent": "posts-1" }]
+    },
+    {
+      "id": "blog-5-cache",
+      "type": "place",
+      "block": "cache",
+      "instruction": "Step 5: One post goes viral! Add a Cache so repeated reads hit memory instead of the DB.",
+      "hint": "Place the Cache block onto the canvas.",
+      "success": "Redis caching serves 80% of viral article reads in milliseconds.",
+      "adds": [
+        { "type": "addBlock", "id": "cache-1", "kind": "cache" },
+        { "type": "addConnection", "from": "cache-1", "to": "posts-1", "label": "Miss (20%)" }
+      ]
+    },
+    {
+      "id": "blog-6-run",
+      "type": "run",
+      "instruction": "Step 6: Run a read request for a viral blog post!",
+      "hint": "Press Play or Step, then Finish level.",
+      "success": "Awesome! Your Mini Blog Platform is fast and cleanly modeled."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "blog-read-viral",
+      "title": "Read a viral article",
+      "hops": [
+        { "from": "cache-1", "to": "posts-1", "log": "Cache miss on first view — fetches article via idx_posts_user_id.", "result": "ok" },
+        { "from": "posts-1", "to": "users-1", "log": "Joins author display name from users.id.", "result": "ok" },
+        { "from": "posts-1", "to": "cache-1", "log": "Stores article in Redis cache for the next 10,000 readers.", "result": "ok" }
+      ]
+    }
+  ]
+}

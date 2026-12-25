@@ -1,0 +1,69 @@
+{
+  "id": "sharding",
+  "track": "system-design",
+  "title": "System design: DB sharding",
+  "concepts": [
+    "Horizontal partitioning",
+    "Shard key",
+    "Cross-shard joins"
+  ],
+  "traffic": {
+    "minRps": 100,
+    "maxRps": 450,
+    "defaultRps": 360,
+    "targetRps": 360,
+    "tradeoff": "Sharding scales writes and storage beyond a single machine, but cross-shard joins become complex and a poor shard key creates celebrity/hotspot shards."
+  },
+  "steps": [
+    {
+      "id": "sh-1-db",
+      "type": "place",
+      "block": "database",
+      "instruction": "Place the primary Database (capacity: 200 RPS). Heavy writes at 360 RPS overload it!",
+      "hint": "Place the Database block onto the canvas.",
+      "success": "Read replicas only scale reads — heavy writes still overwhelm one primary DB.",
+      "adds": [{ "type": "addBlock", "id": "database-1", "kind": "database" }]
+    },
+    {
+      "id": "sh-2-shard",
+      "type": "place",
+      "block": "shard",
+      "instruction": "Add a second DB shard to partition rows horizontally (e.g., by user_id % 2).",
+      "hint": "Place the DB shard block onto the canvas.",
+      "success": "Writes and storage split evenly across both shards: 180 RPS each — healthy!",
+      "adds": [
+        { "type": "addBlock", "id": "shard-1", "kind": "shard" },
+        { "type": "addConnection", "from": "database-1", "to": "shard-1", "label": "Shard key" }
+      ]
+    },
+    {
+      "id": "sh-3-key",
+      "type": "choice",
+      "instruction": "From Alex Xu Ch. 1: What happens if you pick a poor shard key (like country) where 80% of users live in one region?",
+      "question": "Identify the sharding problem:",
+      "hint": "One shard receives almost all of the traffic.",
+      "success": "Right! That creates a hotspot shard (also known as the celebrity problem).",
+      "options": [
+        {
+          "id": "hotspot-shard",
+          "label": "One shard becomes an overloaded hotspot while others sit idle",
+          "correct": true,
+          "consequence": "Choose a high-cardinality key like user_id or hash it evenly across shards."
+        },
+        {
+          "id": "free-joins",
+          "label": "Cross-shard JOIN queries become instant",
+          "correct": false,
+          "consequence": "Sharding actually makes JOINs across shards slower and harder."
+        }
+      ]
+    },
+    {
+      "id": "sh-4-run",
+      "type": "run",
+      "instruction": "Confirm both database shards are green at 360 RPS, then finish.",
+      "hint": "Press Finish level when ready.",
+      "success": "Level complete! You can now scale writes horizontally with sharding."
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "api-gateway",
+  "track": "system-design",
+  "title": "Microservices: API gateway & BFF",
+  "concepts": [
+    "API gateway",
+    "Backend for Frontend (BFF)",
+    "Edge routing"
+  ],
+  "traffic": {
+    "minRps": 60,
+    "maxRps": 240,
+    "defaultRps": 200,
+    "targetRps": 200,
+    "tradeoff": "An API gateway simplifies clients by centralizing routing and auth, but putting business logic inside it turns it into a fragile monolith bottleneck."
+  },
+  "steps": [
+    {
+      "id": "ms1-b1",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place your first microservice. Without a gateway, clients must call and track every service directly!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "This single service is overloaded at 200 RPS.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "ms1-gw",
+      "type": "place",
+      "block": "apiGateway",
+      "instruction": "Add an API gateway / BFF in front to route requests, check auth once, and shape responses for clients.",
+      "hint": "Place the API gateway block onto the canvas.",
+      "success": "Clients now talk to one clean entry point instead of coupling to internal services.",
+      "adds": [
+        { "type": "addBlock", "id": "gw-1", "kind": "apiGateway" },
+        { "type": "addConnection", "from": "gw-1", "to": "backend-1", "label": "Route" }
+      ]
+    },
+    {
+      "id": "ms1-b2",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Add a second microservice behind the gateway so traffic splits across both services.",
+      "hint": "Place another Backend block onto the canvas.",
+      "success": "Both microservices share the load evenly at 100 RPS each — healthy!",
+      "adds": [
+        { "type": "addBlock", "id": "backend-2", "kind": "backend" },
+        { "type": "addConnection", "from": "gw-1", "to": "backend-2", "label": "Route" }
+      ]
+    },
+    {
+      "id": "ms1-tradeoff",
+      "type": "choice",
+      "instruction": "From Building Microservices: What anti-pattern should you avoid with an API gateway?",
+      "question": "Pick the real pitfall:",
+      "hint": "Keep the gateway thin so teams can still deploy services independently.",
+      "success": "Yes! Putting domain business logic inside the gateway couples every service together.",
+      "options": [
+        {
+          "id": "no-business-logic",
+          "label": "Leaking complex business logic into the gateway so it becomes a bottleneck",
+          "correct": true,
+          "consequence": "Gateways should stay thin: routing, auth checks, rate limits, and lightweight aggregation."
+        },
+        {
+          "id": "single-entry",
+          "label": "Using one entry point for TLS and authentication",
+          "correct": false,
+          "consequence": "Centralizing TLS and edge auth is one of the main strengths of an API gateway."
+        }
+      ]
+    },
+    {
+      "id": "ms1-run",
+      "type": "run",
+      "instruction": "Confirm both microservices are green at 200 RPS, then finish.",
+      "hint": "Press Finish level when ready.",
+      "success": "Great! Your microservices now sit behind a clean, decoupled API gateway."
+    }
+  ]
+}

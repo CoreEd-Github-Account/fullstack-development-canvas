@@ -1,0 +1,191 @@
+{
+  "id": "login",
+  "track": "frontend",
+  "title": "Frontend: Login form",
+  "concepts": [
+    "Controlled inputs",
+    "Loading & error states",
+    "Credentials cookies"
+  ],
+  "steps": [
+    {
+      "id": "fe-1-browser",
+      "type": "place",
+      "block": "client",
+      "instruction": "Place the Browser block where users interact with your app.",
+      "hint": "Drag Client onto the canvas (or tap Client then tap the canvas).",
+      "success": "The browser renders your React UI and sends requests over HTTP.",
+      "adds": [{ "type": "addBlock", "id": "client-1", "kind": "client" }]
+    },
+    {
+      "id": "fe-2-form",
+      "type": "place",
+      "block": "loginForm",
+      "instruction": "Add the Login form component.",
+      "hint": "Place the Login form block next to the Browser.",
+      "success": "The Login form collects email and password inside React.",
+      "adds": [{ "type": "addBlock", "id": "form-1", "kind": "loginForm" }]
+    },
+    {
+      "id": "fe-3-api",
+      "type": "place",
+      "block": "api",
+      "instruction": "Add the API server that verifies login credentials.",
+      "hint": "Place the API server block on the canvas.",
+      "success": "Your frontend sends login requests to this API instead of checking passwords in the browser.",
+      "adds": [{ "type": "addBlock", "id": "api-1", "kind": "api" }]
+    },
+    {
+      "id": "fe-4-connect-browser-form",
+      "type": "connect",
+      "from": "client",
+      "to": "loginForm",
+      "instruction": "Connect the Browser to the Login form.",
+      "hint": "Tap Client then Login form (or drag from Client's handle to Login form).",
+      "success": "Users type into the Login form rendered inside their browser.",
+      "wrongDirectionMessage": "The browser renders the Login form. Connect Client to Login form.",
+      "adds": [{ "type": "addConnection", "from": "client-1", "to": "form-1", "label": "UI" }]
+    },
+    {
+      "id": "fe-5-connect-form-api",
+      "type": "connect",
+      "from": "loginForm",
+      "to": "api",
+      "instruction": "Connect the Login form to the API server.",
+      "hint": "Tap Login form then API server.",
+      "success": "Submitting the form sends POST /login to your API.",
+      "wrongDirectionMessage": "The API does not submit the form. Connect Login form to API server.",
+      "adds": [{ "type": "addConnection", "from": "form-1", "to": "api-1", "label": "POST" }]
+    },
+    {
+      "id": "fe-6-state",
+      "type": "choice",
+      "instruction": "Where should the typed email and password live while the user types?",
+      "question": "Choose where to keep form inputs:",
+      "hint": "React components re-render when their state changes.",
+      "success": "Component state (useState) keeps the form predictable, easy to validate, and easy to clear on submit.",
+      "options": [
+        {
+          "id": "component-state",
+          "label": "Keep input in component state (useState)",
+          "correct": true,
+          "consequence": "React always knows the current value and can validate or reset it cleanly."
+        },
+        {
+          "id": "global-window",
+          "label": "Store the password on window.currentPassword",
+          "correct": false,
+          "consequence": "Any third-party script on the page can read global variables and steal the password."
+        },
+        {
+          "id": "url-query",
+          "label": "Sync the password into the URL query string",
+          "correct": false,
+          "consequence": "Passwords leak into browser history, bookmarks, and server logs."
+        }
+      ]
+    },
+    {
+      "id": "fe-7-feedback",
+      "type": "choice",
+      "instruction": "What should the form show while waiting for the API or when login fails?",
+      "question": "Choose the UX behavior on submit:",
+      "hint": "Users should know whether their click worked and why it failed.",
+      "success": "Disabling the button with a loading indicator prevents double submits, and a clear error helps users fix typos.",
+      "options": [
+        {
+          "id": "loading-and-error",
+          "label": "Show a loading state and clear error messages",
+          "correct": true,
+          "consequence": "Users get immediate feedback and cannot accidentally submit twice."
+        },
+        {
+          "id": "ignore-errors",
+          "label": "Keep the button enabled and hide API errors",
+          "correct": false,
+          "consequence": "Users spam the submit button and assume the app is broken."
+        },
+        {
+          "id": "show-exact-reason",
+          "label": "Show 'No account with that email' vs 'Wrong password'",
+          "correct": false,
+          "consequence": "That lets attackers probe which emails are registered in your app."
+        }
+      ]
+    },
+    {
+      "id": "fe-8-cookie",
+      "type": "choice",
+      "instruction": "How should the signed-in session be saved after a successful login?",
+      "question": "Choose how the session is stored:",
+      "hint": "Browser JavaScript cannot read an httpOnly cookie.",
+      "success": "Passing credentials: 'include' lets the server set an httpOnly cookie automatically.",
+      "options": [
+        {
+          "id": "server-cookie",
+          "label": "Let the server set an httpOnly cookie (credentials: 'include')",
+          "correct": true,
+          "consequence": "Page scripts cannot steal the session cookie, and the browser sends it automatically."
+        },
+        {
+          "id": "save-password-localstorage",
+          "label": "Save the password in localStorage for later",
+          "correct": false,
+          "consequence": "XSS scripts can read localStorage and steal the user's actual password."
+        }
+      ]
+    },
+    {
+      "id": "fe-9-run",
+      "type": "run",
+      "instruction": "Test both a successful login and a wrong password.",
+      "hint": "Select a scenario and press Play or Step.",
+      "success": "Nice! Your React login form handles success, loading, and errors safely."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "fe-login-success",
+      "title": "Successful login",
+      "hops": [
+        { "from": "client-1", "to": "form-1", "log": "User types email and password into React state.", "result": "ok" },
+        { "from": "form-1", "to": "api-1", "log": "Form sets loading=true and sends POST /login with credentials: 'include'.", "result": "ok" },
+        { "from": "api-1", "to": "form-1", "log": "200 OK — server sets httpOnly session cookie.", "result": "ok" },
+        { "from": "form-1", "to": "client-1", "log": "Form clears loading state and redirects to dashboard.", "result": "ok" }
+      ]
+    },
+    {
+      "id": "fe-login-wrong-password",
+      "title": "Wrong password",
+      "hops": [
+        { "from": "client-1", "to": "form-1", "log": "User submits wrong password.", "result": "ok" },
+        { "from": "form-1", "to": "api-1", "log": "POST /login sent to API server.", "result": "ok" },
+        { "from": "api-1", "to": "form-1", "log": "401 Unauthorized — Invalid email or password.", "result": "rejected" },
+        { "from": "form-1", "to": "client-1", "log": "Form stops loading and displays a clear error message.", "result": "rejected" }
+      ]
+    }
+  ],
+  "recap": {
+    "question": "Why should a React login form use credentials: 'include' instead of storing a token in localStorage?",
+    "options": [
+      {
+        "id": "fe-recap-ok",
+        "label": "It lets the server store the session in an httpOnly cookie that page scripts cannot read.",
+        "correct": true,
+        "consequence": "Exactly! httpOnly cookies protect the session token from XSS attacks."
+      },
+      {
+        "id": "fe-recap-bad-1",
+        "label": "localStorage only works inside useEffect.",
+        "correct": false,
+        "consequence": "localStorage works anywhere in the browser — the problem is security, not where you call it."
+      },
+      {
+        "id": "fe-recap-bad-2",
+        "label": "credentials: 'include' encrypts the user's password in React state.",
+        "correct": false,
+        "consequence": "HTTPS encrypts data in transit; credentials: 'include' only tells fetch to send and accept cookies."
+      }
+    ]
+  }
+}

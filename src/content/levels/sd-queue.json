@@ -1,0 +1,81 @@
+{
+  "id": "queue",
+  "track": "system-design",
+  "title": "System design: Queue & worker",
+  "concepts": [
+    "Asynchronous jobs",
+    "Message queues",
+    "Eventual consistency"
+  ],
+  "traffic": {
+    "minRps": 60,
+    "maxRps": 320,
+    "defaultRps": 240,
+    "targetRps": 240,
+    "tradeoff": "Moving emails to a queue makes API responses fast, but emails arrive a few seconds later (eventual consistency) and you must handle retries for failed jobs."
+  },
+  "steps": [
+    {
+      "id": "sd3-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place the Backend server. Sending welcome emails synchronously overloads it at 240 RPS!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "The backend is stuck waiting on slow email sends and turns red at 240 RPS.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "sd3-queue",
+      "type": "place",
+      "block": "queue",
+      "instruction": "Add a Queue so the API can drop email jobs and respond right away.",
+      "hint": "Place the Queue block onto the canvas.",
+      "success": "Now email tasks are buffered safely instead of blocking HTTP requests.",
+      "adds": [
+        { "type": "addBlock", "id": "queue-1", "kind": "queue" },
+        { "type": "addConnection", "from": "backend-1", "to": "queue-1", "label": "Enqueue" }
+      ]
+    },
+    {
+      "id": "sd3-worker",
+      "type": "place",
+      "block": "worker",
+      "instruction": "Add a Worker to pull email jobs from the queue and send them in the background.",
+      "hint": "Place the Worker block onto the canvas.",
+      "success": "Backend load drops below 120 RPS — your system is healthy at 240 RPS!",
+      "adds": [
+        { "type": "addBlock", "id": "worker-1", "kind": "worker" },
+        { "type": "addConnection", "from": "queue-1", "to": "worker-1", "label": "Consume" }
+      ]
+    },
+    {
+      "id": "sd3-tradeoff",
+      "type": "choice",
+      "instruction": "What trade-off comes with sending emails through a background queue?",
+      "question": "Choose the queue trade-off:",
+      "hint": "The API returns 200 OK before the email provider actually delivers the message.",
+      "success": "Exactly! Users get faster API responses, while emails are delivered asynchronously with retries.",
+      "options": [
+        {
+          "id": "delayed-emails",
+          "label": "Emails are delayed briefly and failed jobs need retry handling",
+          "correct": true,
+          "consequence": "Eventual consistency plus dead-letter queues keep async work reliable."
+        },
+        {
+          "id": "slower-signup",
+          "label": "Sign-up API requests become slower than before",
+          "correct": false,
+          "consequence": "Enqueuing a small message is much faster than waiting on an external SMTP server."
+        }
+      ]
+    },
+    {
+      "id": "sd3-run",
+      "type": "run",
+      "instruction": "Confirm the Backend stays healthy at 240 RPS, then finish the level.",
+      "hint": "Press Finish level when you're ready.",
+      "success": "All three system design levels complete!"
+    }
+  ]
+}

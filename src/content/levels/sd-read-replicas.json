@@ -1,0 +1,69 @@
+{
+  "id": "read-replicas",
+  "track": "system-design",
+  "title": "System design: Read replicas",
+  "concepts": [
+    "Primary-replica replication",
+    "Read scaling",
+    "Replication lag"
+  ],
+  "traffic": {
+    "minRps": 100,
+    "maxRps": 420,
+    "defaultRps": 340,
+    "targetRps": 340,
+    "tradeoff": "Read replicas scale reads easily, but replication lag means a replica can briefly return data that is a few milliseconds behind the primary database."
+  },
+  "steps": [
+    {
+      "id": "sd4-db",
+      "type": "place",
+      "block": "database",
+      "instruction": "Start with one primary Database (capacity: 200 RPS). Heavy reads overload it at 340 RPS!",
+      "hint": "Place the Database block onto the canvas.",
+      "success": "The primary database handles both writes and reads, so it turns red at 340 RPS.",
+      "adds": [{ "type": "addBlock", "id": "database-1", "kind": "database" }]
+    },
+    {
+      "id": "sd4-replica",
+      "type": "place",
+      "block": "readReplica",
+      "instruction": "Add a Read replica to copy data from the primary and share read queries.",
+      "hint": "Place the Read replica block onto the canvas.",
+      "success": "Reads split across primary and replica: 170 RPS each — both stay healthy!",
+      "adds": [
+        { "type": "addBlock", "id": "replica-1", "kind": "readReplica" },
+        { "type": "addConnection", "from": "database-1", "to": "replica-1", "label": "Replicate" }
+      ]
+    },
+    {
+      "id": "sd4-tradeoff",
+      "type": "choice",
+      "instruction": "A user updates their bio on the primary DB and immediately refreshes from the replica. What can happen?",
+      "question": "Choose the read-replica trade-off:",
+      "hint": "Copying data from primary to replica takes a short moment.",
+      "success": "Yes! Replication lag can briefly show the old bio until the replica catches up.",
+      "options": [
+        {
+          "id": "replication-lag",
+          "label": "The replica might briefly return the old bio because of replication lag",
+          "correct": true,
+          "consequence": "Critical read-after-write flows can read from the primary directly."
+        },
+        {
+          "id": "replica-writes",
+          "label": "Replicas accept all writes instead of the primary",
+          "correct": false,
+          "consequence": "In primary-replica setups, writes go to the primary and flow outward to replicas."
+        }
+      ]
+    },
+    {
+      "id": "sd4-run",
+      "type": "run",
+      "instruction": "Verify both Database and Read replica are healthy at 340 RPS, then finish.",
+      "hint": "Slide traffic up to 420 RPS to see when you'd need another replica!",
+      "success": "Nice! You scaled database reads safely with replication."
+    }
+  ]
+}

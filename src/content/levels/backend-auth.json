@@ -1,0 +1,349 @@
+{
+  "id": "auth",
+  "track": "backend",
+  "title": "Backend authentication",
+  "concepts": [
+    "Client-server model",
+    "HTTP methods",
+    "Password hashing",
+    "Cookies & sessions",
+    "Auth middleware"
+  ],
+  "steps": [
+    {
+      "id": "step-1-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Add a backend server to the canvas.",
+      "hint": "Drag the Backend block onto the canvas, or tap Backend and then tap the canvas.",
+      "success": "The backend server receives requests, runs your app logic, and protects your data.",
+      "codeRef": "server",
+      "adds": [
+        { "type": "addBlock", "id": "backend-1", "kind": "backend" }
+      ]
+    },
+    {
+      "id": "step-2-client",
+      "type": "place",
+      "block": "client",
+      "instruction": "Who sends requests to the server? Add the Client block.",
+      "hint": "Users interact with a browser or mobile app — that is the Client block.",
+      "success": "The Client is the browser or app that sends requests when a user signs up or logs in.",
+      "adds": [
+        { "type": "addBlock", "id": "client-1", "kind": "client" }
+      ]
+    },
+    {
+      "id": "step-3-connect-client-backend",
+      "type": "connect",
+      "from": "client",
+      "to": "backend",
+      "instruction": "Connect the Client to the Backend.",
+      "hint": "Start at Client and draw a line to Backend (or tap Client, then tap Backend).",
+      "success": "Requests start at the Client and travel to the Backend server.",
+      "wrongDirectionMessage": "Reverse direction: the server does not start this request. Connect Client to Backend.",
+      "adds": [
+        { "type": "addConnection", "from": "client-1", "to": "backend-1", "label": "HTTP" }
+      ]
+    },
+    {
+      "id": "step-4-database",
+      "type": "place",
+      "block": "database",
+      "instruction": "Users need to be remembered. Add a Database block.",
+      "hint": "Servers restart and lose memory, so place the Database block to store accounts safely.",
+      "success": "The Database stores user records permanently so accounts survive server restarts.",
+      "codeRef": "database",
+      "adds": [
+        { "type": "addBlock", "id": "database-1", "kind": "database" }
+      ]
+    },
+    {
+      "id": "step-5-connect-backend-database",
+      "type": "connect",
+      "from": "backend",
+      "to": "database",
+      "instruction": "Connect the Backend to the Database.",
+      "hint": "Start at Backend and connect to Database (or tap Backend, then tap Database).",
+      "success": "Only the Backend talks to the Database, so it can check permissions before reading or writing data.",
+      "wrongDirectionMessage": "The Database does not call the Backend. Connect Backend to Database.",
+      "adds": [
+        { "type": "addConnection", "from": "backend-1", "to": "database-1", "label": "SQL" }
+      ]
+    },
+    {
+      "id": "step-6-signup",
+      "type": "choice",
+      "instruction": "Create sign-up. Which HTTP request should send the user's email and password?",
+      "question": "Choose the sign-up request:",
+      "hint": "GET requests put data in the URL, which gets logged and saved in browser history.",
+      "success": "POST sends the email and password in the request body instead of the URL.",
+      "codeRef": "signup",
+      "options": [
+        {
+          "id": "post-signup",
+          "label": "POST /signup",
+          "correct": true,
+          "consequence": "POST keeps credentials in the request body."
+        },
+        {
+          "id": "get-signup",
+          "label": "GET /signup",
+          "correct": false,
+          "consequence": "The password can end up in URLs, browser history, and server logs."
+        }
+      ],
+      "adds": [
+        { "type": "addBlock", "id": "signup-1", "kind": "signupRoute", "parent": "backend-1" }
+      ]
+    },
+    {
+      "id": "step-7-password-storage",
+      "type": "choice",
+      "instruction": "How should the user's password be stored in the database?",
+      "question": "Choose how to store passwords:",
+      "hint": "The server should be able to check a password without ever being able to read it back.",
+      "success": "A salted bcrypt hash is one-way, so even a leaked database does not reveal real passwords.",
+      "codeRef": "password-hash",
+      "options": [
+        {
+          "id": "bcrypt-hash",
+          "label": "Salted hash with bcrypt",
+          "correct": true,
+          "consequence": "One-way hashing protects users even if the database leaks."
+        },
+        {
+          "id": "plain-text",
+          "label": "Plain text",
+          "correct": false,
+          "consequence": "A single database leak exposes every user's real password."
+        },
+        {
+          "id": "reversible-encryption",
+          "label": "Reversible encryption",
+          "correct": false,
+          "consequence": "If the encryption key is stolen, every password can be decrypted."
+        }
+      ],
+      "adds": [
+        { "type": "addBlock", "id": "hash-1", "kind": "passwordHash", "parent": "backend-1" }
+      ]
+    },
+    {
+      "id": "step-8-login-session",
+      "type": "choice",
+      "instruction": "Create login. What should keep the user signed in across requests?",
+      "question": "How should login be remembered?",
+      "hint": "Pick a method that JavaScript on the page cannot tamper with or steal easily.",
+      "success": "A signed token in an httpOnly cookie is sent automatically and cannot be read by page scripts.",
+      "codeRef": "login",
+      "options": [
+        {
+          "id": "httponly-cookie",
+          "label": "Signed token in an httpOnly cookie",
+          "correct": true,
+          "consequence": "The server can verify the signature and browser scripts cannot read the cookie."
+        },
+        {
+          "id": "localstorage-id",
+          "label": "User ID in localStorage",
+          "correct": false,
+          "consequence": "Anyone can edit localStorage in DevTools and pretend to be another user."
+        },
+        {
+          "id": "send-password-every-time",
+          "label": "Send the password with every request",
+          "correct": false,
+          "consequence": "Every extra request creates more chances for the password to be stolen."
+        }
+      ],
+      "adds": [
+        { "type": "addBlock", "id": "login-1", "kind": "loginRoute", "parent": "backend-1" }
+      ]
+    },
+    {
+      "id": "step-9-auth-middleware",
+      "type": "choice",
+      "instruction": "Protect the /profile route so only signed-in users can read it.",
+      "question": "How should you protect /profile?",
+      "hint": "Attackers can call your API directly without using your buttons.",
+      "success": "Auth middleware checks the token on the server before /profile runs.",
+      "codeRef": "auth-middleware",
+      "options": [
+        {
+          "id": "auth-middleware",
+          "label": "Add auth middleware before the route",
+          "correct": true,
+          "consequence": "The server rejects requests without a valid token before running the route."
+        },
+        {
+          "id": "hide-button",
+          "label": "Hide the Profile button in the UI",
+          "correct": false,
+          "consequence": "The API endpoint is still open — anyone can call /profile directly."
+        }
+      ],
+      "adds": [
+        { "type": "addBlock", "id": "middleware-1", "kind": "authMiddleware", "parent": "backend-1" }
+      ]
+    },
+    {
+      "id": "step-10-run",
+      "type": "run",
+      "instruction": "Test your system by sending a request through the blocks you built. Try the normal login and the break-it cases.",
+      "hint": "Pick a scenario and press Play (or Step) in the mission panel.",
+      "success": "All checks passed! Your authentication flow is complete."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "login-success",
+      "title": "Successful login",
+      "hops": [
+        {
+          "from": "client-1",
+          "to": "login-1",
+          "log": "Client sends POST /login with email and password.",
+          "result": "ok"
+        },
+        {
+          "from": "login-1",
+          "to": "database-1",
+          "log": "Backend looks up the user record by email.",
+          "result": "ok"
+        },
+        {
+          "from": "database-1",
+          "to": "hash-1",
+          "log": "Database returns the stored passwordHash.",
+          "result": "ok"
+        },
+        {
+          "from": "hash-1",
+          "to": "login-1",
+          "log": "bcrypt.compare matches the password against the hash.",
+          "result": "ok"
+        },
+        {
+          "from": "login-1",
+          "to": "client-1",
+          "log": "200 OK — signed token returned in an httpOnly cookie.",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "id": "login-wrong-password",
+      "title": "Wrong password",
+      "hops": [
+        {
+          "from": "client-1",
+          "to": "login-1",
+          "log": "Client sends POST /login with an incorrect password.",
+          "result": "ok"
+        },
+        {
+          "from": "login-1",
+          "to": "database-1",
+          "log": "Backend looks up the user record by email.",
+          "result": "ok"
+        },
+        {
+          "from": "database-1",
+          "to": "hash-1",
+          "log": "Database returns the stored passwordHash.",
+          "result": "ok"
+        },
+        {
+          "from": "hash-1",
+          "to": "login-1",
+          "log": "bcrypt.compare returns false — password rejected.",
+          "result": "rejected"
+        },
+        {
+          "from": "login-1",
+          "to": "client-1",
+          "log": "401 Unauthorized — Invalid email or password.",
+          "result": "rejected"
+        }
+      ]
+    },
+    {
+      "id": "profile-valid-token",
+      "title": "Profile (valid token)",
+      "hops": [
+        {
+          "from": "client-1",
+          "to": "middleware-1",
+          "log": "Client sends GET /profile with the httpOnly cookie.",
+          "result": "ok"
+        },
+        {
+          "from": "middleware-1",
+          "to": "backend-1",
+          "log": "Auth middleware verifies the JWT signature and expiry.",
+          "result": "ok"
+        },
+        {
+          "from": "backend-1",
+          "to": "database-1",
+          "log": "Backend fetches the signed-in user's profile.",
+          "result": "ok"
+        },
+        {
+          "from": "database-1",
+          "to": "backend-1",
+          "log": "Database returns the user's profile fields.",
+          "result": "ok"
+        },
+        {
+          "from": "backend-1",
+          "to": "client-1",
+          "log": "200 OK — profile data returned to the Client.",
+          "result": "ok"
+        }
+      ]
+    },
+    {
+      "id": "profile-no-token",
+      "title": "Profile (no token)",
+      "hops": [
+        {
+          "from": "client-1",
+          "to": "middleware-1",
+          "log": "Client sends GET /profile with no cookie attached.",
+          "result": "ok"
+        },
+        {
+          "from": "middleware-1",
+          "to": "client-1",
+          "log": "401 Not signed in — blocked by auth middleware before reaching the route.",
+          "result": "rejected"
+        }
+      ]
+    }
+  ],
+  "recap": {
+    "question": "A teammate suggests storing the user's ID in localStorage and hiding the /profile button when logged out. Why is that unsafe?",
+    "options": [
+      {
+        "id": "recap-correct",
+        "label": "Anyone can edit localStorage and call /profile directly without using the UI.",
+        "correct": true,
+        "consequence": "Spot on! Authentication and authorization must always be enforced on the server with a signed, verified token."
+      },
+      {
+        "id": "recap-wrong-1",
+        "label": "localStorage is cleared automatically after every HTTP request.",
+        "correct": false,
+        "consequence": "localStorage actually persists across requests and reloads — the real issue is that users and scripts can read and modify it."
+      },
+      {
+        "id": "recap-wrong-2",
+        "label": "Hiding the button slows down the database queries.",
+        "correct": false,
+        "consequence": "Hiding a button does not affect database speed; it leaves the API endpoint completely unprotected."
+      }
+    ]
+  }
+}

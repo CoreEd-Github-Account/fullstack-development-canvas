@@ -1,0 +1,81 @@
+{
+  "id": "consistent-hashing",
+  "track": "system-design",
+  "title": "System design: Consistent hashing",
+  "concepts": [
+    "Hash ring",
+    "Virtual nodes",
+    "Minimal key remapping"
+  ],
+  "traffic": {
+    "minRps": 60,
+    "maxRps": 240,
+    "defaultRps": 200,
+    "targetRps": 200,
+    "tradeoff": "Consistent hashing with virtual nodes keeps key redistribution tiny when servers join or crash, at the cost of maintaining ring metadata and a hash lookup per request."
+  },
+  "steps": [
+    {
+      "id": "ch-1-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place the first server node on the ring. It cannot handle 200 RPS alone!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "One server at 200 RPS is overloaded.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "ch-2-ring",
+      "type": "place",
+      "block": "hashRing",
+      "instruction": "Add a Consistent Hash Ring to map requests/keys evenly across servers.",
+      "hint": "Place the Hash ring block onto the canvas.",
+      "success": "Now keys map clockwise to the nearest server on the ring.",
+      "adds": [
+        { "type": "addBlock", "id": "ring-1", "kind": "hashRing" },
+        { "type": "addConnection", "from": "ring-1", "to": "backend-1", "label": "Hash" }
+      ]
+    },
+    {
+      "id": "ch-3-backend-2",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Add a second server onto the ring so only ~half the keys move instead of almost all of them.",
+      "hint": "Place a second Backend block onto the canvas.",
+      "success": "Load splits to 100 RPS per server — both nodes are healthy!",
+      "adds": [
+        { "type": "addBlock", "id": "backend-2", "kind": "backend" },
+        { "type": "addConnection", "from": "ring-1", "to": "backend-2", "label": "Hash" }
+      ]
+    },
+    {
+      "id": "ch-4-vnodes",
+      "type": "choice",
+      "instruction": "From Alex Xu Ch. 5: Why add virtual nodes to a consistent hash ring?",
+      "question": "Pick the purpose of virtual nodes:",
+      "hint": "With only a few physical servers, gaps on the ring can be very uneven.",
+      "success": "Virtual nodes spread each server across many points on the ring so load stays balanced.",
+      "options": [
+        {
+          "id": "even-distribution",
+          "label": "To distribute keys evenly and prevent hot partitions",
+          "correct": true,
+          "consequence": "More virtual nodes shrink the variance in load between servers."
+        },
+        {
+          "id": "skip-hashing",
+          "label": "To avoid hashing keys completely",
+          "correct": false,
+          "consequence": "Every key is still hashed onto the ring to find its target server."
+        }
+      ]
+    },
+    {
+      "id": "ch-5-run",
+      "type": "run",
+      "instruction": "Check that both servers stay green at 200 RPS, then finish the level.",
+      "hint": "Press Finish level when ready.",
+      "success": "Great! You now understand how Dynamo, Cassandra, and distributed caches scale."
+    }
+  ]
+}

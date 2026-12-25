@@ -1,0 +1,69 @@
+{
+  "id": "news-feed",
+  "track": "system-design",
+  "title": "Alex Xu: News feed (Fan-out)",
+  "concepts": [
+    "Fan-out on write",
+    "Fan-out on read",
+    "Hybrid celebrity feeds"
+  ],
+  "traffic": {
+    "minRps": 80,
+    "maxRps": 360,
+    "defaultRps": 280,
+    "targetRps": 280,
+    "tradeoff": "Precomputing timelines (fan-out on write) makes reads instant, but pushes millions of writes when a celebrity posts — so real apps use a hybrid push+pull model."
+  },
+  "steps": [
+    {
+      "id": "nf-1-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place the Feed API server. Building timelines on every scroll overloads it at 280 RPS!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "Joining posts from hundreds of followed users on every read is expensive.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "nf-2-fanout",
+      "type": "place",
+      "block": "fanoutService",
+      "instruction": "Add a Fan-out service to pre-compute timelines in cache for regular users.",
+      "hint": "Place the Fan-out service block onto the canvas.",
+      "success": "Feed API load drops below 100 RPS — timelines are ready to serve immediately!",
+      "adds": [
+        { "type": "addBlock", "id": "fanout-1", "kind": "fanoutService" },
+        { "type": "addConnection", "from": "backend-1", "to": "fanout-1", "label": "Push" }
+      ]
+    },
+    {
+      "id": "nf-3-hybrid",
+      "type": "choice",
+      "instruction": "From Alex Xu Ch. 11: A celebrity with 20 million followers publishes one post. What should you do?",
+      "question": "Choose the right fan-out strategy:",
+      "hint": "Writing 20 million timeline entries at once causes a massive write spike.",
+      "success": "Hybrid fan-out pushes posts for regular users and pulls celebrity posts on read.",
+      "options": [
+        {
+          "id": "hybrid-fanout",
+          "label": "Use a hybrid approach: pull celebrity posts on read instead of pushing to 20M feeds",
+          "correct": true,
+          "consequence": "This avoids the hotkey/celebrity write storm while keeping normal reads fast."
+        },
+        {
+          "id": "push-all-20m",
+          "label": "Synchronously write to all 20 million follower caches inside the POST request",
+          "correct": false,
+          "consequence": "The post request times out and floods every cache worker."
+        }
+      ]
+    },
+    {
+      "id": "nf-4-run",
+      "type": "run",
+      "instruction": "Verify the Feed API is healthy at 280 RPS, then finish.",
+      "hint": "Press Finish level when ready.",
+      "success": "Awesome! You designed a scalable social news feed."
+    }
+  ]
+}

@@ -1,8 +1,9 @@
 @import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f4f6f9;
+  --foreground: #1e293b;
 }
 
 @theme inline {
@@ -14,13 +15,125 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #0f141c;
+    --foreground: #e2e8f0;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+.canvas-grid {
+  background-color: #f4f6f9;
+  background-image:
+    radial-gradient(at 20% 20%, rgba(100, 116, 139, 0.08) 0px, transparent 55%),
+    radial-gradient(at 80% 80%, rgba(77, 124, 111, 0.07) 0px, transparent 55%),
+    radial-gradient(circle, rgba(100, 116, 139, 0.22) 1.15px, transparent 1.15px);
+  background-size: 100% 100%, 100% 100%, 26px 26px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .canvas-grid {
+    background-color: #0f141c;
+    background-image:
+      radial-gradient(at 20% 20%, rgba(71, 85, 105, 0.22) 0px, transparent 55%),
+      radial-gradient(at 80% 80%, rgba(77, 124, 111, 0.14) 0px, transparent 55%),
+      radial-gradient(circle, rgba(148, 163, 184, 0.16) 1.15px, transparent 1.15px);
+    background-size: 100% 100%, 100% 100%, 26px 26px;
+  }
+}
+
+.node-3d {
+  transform: perspective(700px) rotateX(4deg);
+  transform-style: preserve-3d;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.node-3d:hover {
+  transform: perspective(700px) rotateX(1deg) translateY(-2px);
+}
+
+.card-3d {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.card-3d:hover {
+  transform: translateY(-2px);
+}
+
+.card-3d:active {
+  transform: translateY(1px);
+}
+
+.react-flow__controls {
+  border-radius: 0.75rem !important;
+  overflow: hidden;
+  border: 1px solid rgba(100, 116, 139, 0.3) !important;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.25) !important;
+}
+
+.react-flow__controls-button {
+  background: rgba(22, 29, 41, 0.9) !important;
+  color: #cbd5e1 !important;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.22) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: rgba(51, 65, 85, 0.9) !important;
+}
+
+.react-flow__controls-button svg {
+  fill: currentColor !important;
+}
+
+@media (prefers-color-scheme: light) {
+  .react-flow__controls-button {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #334155 !important;
+  }
+  .react-flow__controls-button:hover {
+    background: rgba(241, 245, 249, 0.98) !important;
+  }
+}
+
+@keyframes mascot-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes mascot-bounce {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  35% { transform: translateY(-10px) scale(1.04); }
+  65% { transform: translateY(0px) scale(0.98); }
+}
+
+@keyframes mascot-shake {
+  0%, 100% { transform: translateX(0px) rotate(0deg); }
+  20% { transform: translateX(-5px) rotate(-3deg); }
+  45% { transform: translateX(5px) rotate(3deg); }
+  70% { transform: translateX(-3px) rotate(-2deg); }
+}
+
+.mascot-float { animation: mascot-float 3.2s ease-in-out infinite; }
+.mascot-bounce { animation: mascot-bounce 0.6s ease-in-out 2; }
+.mascot-shake { animation: mascot-shake 0.45s ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .node-3d,
+  .node-3d:hover,
+  .card-3d,
+  .card-3d:hover,
+  .card-3d:active,
+  .mascot-float,
+  .mascot-bounce,
+  .mascot-shake {
+    transform: none;
+    transition: none;
+    animation: none;
+  }
 }

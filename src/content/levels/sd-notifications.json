@@ -1,0 +1,69 @@
+{
+  "id": "notifications",
+  "track": "system-design",
+  "title": "Alex Xu: Notification system",
+  "concepts": [
+    "Multi-channel delivery",
+    "Deduplication",
+    "Retry & rate limiting"
+  ],
+  "traffic": {
+    "minRps": 80,
+    "maxRps": 340,
+    "defaultRps": 260,
+    "targetRps": 260,
+    "tradeoff": "Dedicated notification queues guarantee at-least-once delivery across iOS, Android, SMS, and Email, but require deduplication keys so users never get spammed twice."
+  },
+  "steps": [
+    {
+      "id": "nt-1-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place the Backend service. Calling Apple APNs, Firebase FCM, and SMS providers inline overloads it at 260 RPS!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "Third-party push providers are slow and flaky — calling them synchronously stalls your API.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "nt-2-hub",
+      "type": "place",
+      "block": "notificationHub",
+      "instruction": "Add a Notification hub to route alerts through async queues to APNs, FCM, SMS, and Email.",
+      "hint": "Place the Notification hub block onto the canvas.",
+      "success": "Backend drops to ~104 RPS — each channel scales and retries independently!",
+      "adds": [
+        { "type": "addBlock", "id": "notif-1", "kind": "notificationHub" },
+        { "type": "addConnection", "from": "backend-1", "to": "notif-1", "label": "Events" }
+      ]
+    },
+    {
+      "id": "nt-3-dedup",
+      "type": "choice",
+      "instruction": "From Alex Xu Ch. 10: A retry happens after a network timeout. How do you stop sending the same push notification twice?",
+      "question": "Pick the safeguard:",
+      "hint": "Track which event IDs have already been delivered.",
+      "success": "Checking the notification event ID before sending prevents duplicate alerts.",
+      "options": [
+        {
+          "id": "dedup-event-id",
+          "label": "Check a unique event ID (deduplication) before dispatching to the provider",
+          "correct": true,
+          "consequence": "Idempotent workers keep users from receiving annoying duplicate notifications."
+        },
+        {
+          "id": "disable-retries",
+          "label": "Disable retries completely so failed notifications are lost forever",
+          "correct": false,
+          "consequence": "Temporary provider blips would silently drop critical alerts like OTP codes."
+        }
+      ]
+    },
+    {
+      "id": "nt-4-run",
+      "type": "run",
+      "instruction": "Confirm the Backend stays green at 260 RPS, then finish.",
+      "hint": "Press Finish level when ready.",
+      "success": "Level complete! You designed a reliable multi-channel notification system."
+    }
+  ]
+}

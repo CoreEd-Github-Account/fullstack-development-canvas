@@ -1,0 +1,81 @@
+{
+  "id": "url-shortener",
+  "track": "system-design",
+  "title": "System design: URL shortener",
+  "concepts": [
+    "Base62 encoding",
+    "301 vs 302 redirects",
+    "Unique ID generation"
+  ],
+  "traffic": {
+    "minRps": 50,
+    "maxRps": 350,
+    "defaultRps": 200,
+    "targetRps": 200,
+    "tradeoff": "A 301 permanent redirect reduces server load because browsers cache it, while a 302 temporary redirect hits your server every time so you can count accurate click analytics."
+  },
+  "steps": [
+    {
+      "id": "us-1-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place the Backend API that handles POST /shorten and GET /:shortCode.",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "The API maps short links to original long URLs.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "us-2-idgen",
+      "type": "place",
+      "block": "idGenerator",
+      "instruction": "Add an ID generator to produce unique Base62 short codes (0-9, a-z, A-Z).",
+      "hint": "Place the ID generator block onto the canvas.",
+      "success": "Just 7 Base62 characters can represent over 3.5 trillion unique URLs!",
+      "adds": [
+        { "type": "addBlock", "id": "idgen-1", "kind": "idGenerator" },
+        { "type": "addConnection", "from": "backend-1", "to": "idgen-1", "label": "Base62" }
+      ]
+    },
+    {
+      "id": "us-3-cache",
+      "type": "place",
+      "block": "cache",
+      "instruction": "Add a Cache so viral short links resolve in milliseconds without hitting the DB.",
+      "hint": "Place the Cache block onto the canvas.",
+      "success": "Most redirects are read-heavy and served straight from memory!",
+      "adds": [
+        { "type": "addBlock", "id": "cache-1", "kind": "cache" },
+        { "type": "addConnection", "from": "backend-1", "to": "cache-1", "label": "Lookup" }
+      ]
+    },
+    {
+      "id": "us-4-redirect",
+      "type": "choice",
+      "instruction": "From Alex Xu Ch. 8: You need accurate click analytics for every link. Which redirect should you return?",
+      "question": "Choose 301 vs 302 redirect:",
+      "hint": "Browsers skip calling your server on repeat visits for permanent redirects.",
+      "success": "302 Found sends every click through your server first so analytics stay accurate.",
+      "options": [
+        {
+          "id": "redirect-302",
+          "label": "302 Found (temporary redirect)",
+          "correct": true,
+          "consequence": "Every visit hits your server, enabling accurate click counts and tracking."
+        },
+        {
+          "id": "redirect-301",
+          "label": "301 Moved Permanently",
+          "correct": false,
+          "consequence": "Browsers cache 301 forever, so repeat clicks bypass your analytics counter."
+        }
+      ]
+    },
+    {
+      "id": "us-5-run",
+      "type": "run",
+      "instruction": "Check the system diagram and finish the URL shortener level.",
+      "hint": "Try sliding traffic up to explore how caching absorbs redirects.",
+      "success": "Awesome! You designed a classic TinyURL architecture."
+    }
+  ]
+}

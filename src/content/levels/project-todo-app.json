@@ -1,0 +1,130 @@
+{
+  "id": "todo-app",
+  "track": "project",
+  "title": "Project: Todo List App",
+  "concepts": [
+    "Full-stack CRUD",
+    "REST API routes",
+    "Database persistence"
+  ],
+  "steps": [
+    {
+      "id": "todo-1-client",
+      "type": "place",
+      "block": "client",
+      "instruction": "Step 1: Place the Client block where users view, add, and delete their todos.",
+      "hint": "Drag Client onto the canvas (or tap Client then tap the canvas).",
+      "success": "Great start! Every full-stack app begins with a UI for users.",
+      "adds": [{ "type": "addBlock", "id": "client-1", "kind": "client" }]
+    },
+    {
+      "id": "todo-2-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Step 2: Add a Backend server to handle todo requests.",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "The Backend validates requests and decides what to save or return.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "todo-3-connect-cb",
+      "type": "connect",
+      "from": "client",
+      "to": "backend",
+      "instruction": "Step 3: Connect the Client to the Backend.",
+      "hint": "Start at Client and connect to Backend.",
+      "success": "Now your UI can send HTTP requests to your API.",
+      "adds": [{ "type": "addConnection", "from": "client-1", "to": "backend-1", "label": "HTTP" }]
+    },
+    {
+      "id": "todo-4-db",
+      "type": "place",
+      "block": "database",
+      "instruction": "Step 4: Add a Database so todos stay saved when users refresh the page.",
+      "hint": "Place the Database block onto the canvas.",
+      "success": "Persistent storage keeps user todos safe across reloads and restarts.",
+      "adds": [{ "type": "addBlock", "id": "database-1", "kind": "database" }]
+    },
+    {
+      "id": "todo-5-connect-bd",
+      "type": "connect",
+      "from": "backend",
+      "to": "database",
+      "instruction": "Step 5: Connect the Backend to the Database.",
+      "hint": "Start at Backend and connect to Database.",
+      "success": "Only your Backend writes to the database, keeping data safe.",
+      "adds": [{ "type": "addConnection", "from": "backend-1", "to": "database-1", "label": "SQL" }]
+    },
+    {
+      "id": "todo-6-create",
+      "type": "choice",
+      "instruction": "Step 6: Which HTTP method and route should create a brand-new todo item?",
+      "question": "Choose the Create endpoint:",
+      "hint": "POST creates a new resource in REST APIs.",
+      "success": "POST /todos creates a new row in the todos table and returns 201 Created.",
+      "options": [
+        {
+          "id": "post-todos",
+          "label": "POST /todos",
+          "correct": true,
+          "consequence": "Standard REST convention for creating a new todo item."
+        },
+        {
+          "id": "get-create-todo",
+          "label": "GET /create-todo?title=buy-milk",
+          "correct": false,
+          "consequence": "GET should only read data, never create or modify rows in the database."
+        }
+      ]
+    },
+    {
+      "id": "todo-7-auth",
+      "type": "choice",
+      "instruction": "Step 7: How do you stop User A from deleting User B's todos?",
+      "question": "Pick the security check:",
+      "hint": "Always verify ownership on the server before deleting.",
+      "success": "Checking the signed-in user ID against todo.user_id prevents unauthorized deletes.",
+      "options": [
+        {
+          "id": "check-owner",
+          "label": "Check auth middleware and verify todo.user_id matches the signed-in user",
+          "correct": true,
+          "consequence": "Server-side ownership checks keep every user's list private."
+        },
+        {
+          "id": "hide-delete-btn",
+          "label": "Just hide the delete button in the UI",
+          "correct": false,
+          "consequence": "Anyone can still call DELETE /todos/123 directly using curl or Postman."
+        }
+      ]
+    },
+    {
+      "id": "todo-8-run",
+      "type": "run",
+      "instruction": "Step 8: Run a live request through your Todo List App!",
+      "hint": "Select a scenario and press Play or Step, then click Finish level.",
+      "success": "Congrats! You built your first guided full-stack project."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "todo-create",
+      "title": "Add a new todo",
+      "hops": [
+        { "from": "client-1", "to": "backend-1", "log": "Client sends POST /todos { title: 'Learn System Design' }.", "result": "ok" },
+        { "from": "backend-1", "to": "database-1", "log": "Backend validates input and inserts into todos table.", "result": "ok" },
+        { "from": "database-1", "to": "backend-1", "log": "Database returns the saved todo row with id=42.", "result": "ok" },
+        { "from": "backend-1", "to": "client-1", "log": "201 Created — UI displays the new todo immediately.", "result": "ok" }
+      ]
+    },
+    {
+      "id": "todo-delete-unauth",
+      "title": "Unauthorized delete",
+      "hops": [
+        { "from": "client-1", "to": "backend-1", "log": "Attacker sends DELETE /todos/42 belonging to another user.", "result": "ok" },
+        { "from": "backend-1", "to": "client-1", "log": "403 Forbidden — ownership check blocked the delete!", "result": "rejected" }
+      ]
+    }
+  ]
+}

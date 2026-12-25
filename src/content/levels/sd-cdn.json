@@ -1,0 +1,69 @@
+{
+  "id": "cdn",
+  "track": "system-design",
+  "title": "System design: CDN",
+  "concepts": [
+    "Edge caching",
+    "Static asset offloading",
+    "Cache invalidation"
+  ],
+  "traffic": {
+    "minRps": 60,
+    "maxRps": 400,
+    "defaultRps": 300,
+    "targetRps": 300,
+    "tradeoff": "A CDN serves images, CSS, and JS globally near users, but updated files stay cached at edge locations until versioned filenames or a purge clear them."
+  },
+  "steps": [
+    {
+      "id": "sd5-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place the Backend server. Serving images and JS bundles directly overloads it at 300 RPS!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "Static files are wasting backend CPU — the server is red at 300 RPS.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "sd5-cdn",
+      "type": "place",
+      "block": "cdn",
+      "instruction": "Add a CDN at the edge to serve static assets close to users.",
+      "hint": "Place the CDN block onto the canvas.",
+      "success": "The CDN absorbs 70% of traffic — Backend drops from 300 RPS to 90 RPS!",
+      "adds": [
+        { "type": "addBlock", "id": "cdn-1", "kind": "cdn" },
+        { "type": "addConnection", "from": "cdn-1", "to": "backend-1", "label": "Origin (30%)" }
+      ]
+    },
+    {
+      "id": "sd5-tradeoff",
+      "type": "choice",
+      "instruction": "You deploy a new logo at /logo.png, but users still see the old one. Why?",
+      "question": "Pick the CDN trade-off:",
+      "hint": "Edge servers hold onto cached copies of static files.",
+      "success": "Correct! Use hashed/versioned filenames (like logo.a3f9.png) or purge the CDN cache.",
+      "options": [
+        {
+          "id": "cdn-stale-asset",
+          "label": "The CDN is still serving the cached old file until invalidated or versioned",
+          "correct": true,
+          "consequence": "Cache busting with file hashes guarantees instant updates."
+        },
+        {
+          "id": "cdn-drops-db",
+          "label": "CDNs store SQL rows permanently",
+          "correct": false,
+          "consequence": "CDNs cache static or HTTP responses temporarily; your database remains the source of truth."
+        }
+      ]
+    },
+    {
+      "id": "sd5-run",
+      "type": "run",
+      "instruction": "Confirm Backend is green at 300 RPS, then finish the level.",
+      "hint": "Press Finish level when you're ready.",
+      "success": "Awesome! Users now load assets faster from nearby edge nodes."
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "id": "link-shortener",
+  "track": "project",
+  "title": "Project: TinyURL Link Shortener",
+  "concepts": [
+    "Rate limiting",
+    "Base62 ID generation",
+    "301 vs 302 redirects"
+  ],
+  "steps": [
+    {
+      "id": "ls-1-client",
+      "type": "place",
+      "block": "client",
+      "instruction": "Step 1: Place the Client where users paste long URLs and click short links.",
+      "hint": "Place the Client block onto the canvas.",
+      "success": "Users start every shorten and redirect request here.",
+      "adds": [{ "type": "addBlock", "id": "client-1", "kind": "client" }]
+    },
+    {
+      "id": "ls-2-rl",
+      "type": "place",
+      "block": "rateLimiter",
+      "instruction": "Step 2: Add a Rate limiter to stop bots from creating millions of spam links.",
+      "hint": "Place the Rate limiter block onto the canvas.",
+      "success": "Burst requests get 429 Too Many Requests before hitting your backend.",
+      "adds": [
+        { "type": "addBlock", "id": "rl-1", "kind": "rateLimiter" },
+        { "type": "addConnection", "from": "client-1", "to": "rl-1", "label": "HTTP" }
+      ]
+    },
+    {
+      "id": "ls-3-backend",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Step 3: Place the Backend API for POST /shorten and GET /:code.",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "The API connects your ID generator, cache, and database.",
+      "adds": [
+        { "type": "addBlock", "id": "backend-1", "kind": "backend" },
+        { "type": "addConnection", "from": "rl-1", "to": "backend-1", "label": "Allowed" }
+      ]
+    },
+    {
+      "id": "ls-4-idgen",
+      "type": "place",
+      "block": "idGenerator",
+      "instruction": "Step 4: Add an ID generator to create unique 7-character Base62 short codes.",
+      "hint": "Place the ID generator block onto the canvas.",
+      "success": "Base62 gives over 3.5 trillion unique short URLs!",
+      "adds": [
+        { "type": "addBlock", "id": "idgen-1", "kind": "idGenerator" },
+        { "type": "addConnection", "from": "backend-1", "to": "idgen-1", "label": "Base62" }
+      ]
+    },
+    {
+      "id": "ls-5-cache",
+      "type": "place",
+      "block": "cache",
+      "instruction": "Step 5: Add a Cache so popular short links redirect instantaneously.",
+      "hint": "Place the Cache block onto the canvas.",
+      "success": "Hot links skip database reads entirely.",
+      "adds": [
+        { "type": "addBlock", "id": "cache-1", "kind": "cache" },
+        { "type": "addConnection", "from": "backend-1", "to": "cache-1", "label": "Lookup" }
+      ]
+    },
+    {
+      "id": "ls-6-redirect",
+      "type": "choice",
+      "instruction": "Step 6: Your users want a click counter for every short link. Which redirect should you send?",
+      "question": "Choose the redirect status code:",
+      "hint": "Permanent redirects are cached by browsers and skip your server.",
+      "success": "302 Found keeps every click passing through your API so analytics stay accurate.",
+      "options": [
+        {
+          "id": "ls-302",
+          "label": "302 Found (temporary redirect)",
+          "correct": true,
+          "consequence": "Every visit hits your server so click counts stay accurate."
+        },
+        {
+          "id": "ls-301",
+          "label": "301 Moved Permanently",
+          "correct": false,
+          "consequence": "Browsers skip your server on repeat clicks, breaking your analytics."
+        }
+      ]
+    },
+    {
+      "id": "ls-7-run",
+      "type": "run",
+      "instruction": "Step 7: Run a short link redirect simulation!",
+      "hint": "Press Play or Step, then click Finish level.",
+      "success": "Nice! You built a production-style TinyURL Link Shortener."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "ls-redirect-ok",
+      "title": "Click a short link",
+      "hops": [
+        { "from": "client-1", "to": "rl-1", "log": "Visitor clicks /aB3k9xZ.", "result": "ok" },
+        { "from": "rl-1", "to": "backend-1", "log": "Rate limiter passes normal request.", "result": "ok" },
+        { "from": "backend-1", "to": "cache-1", "log": "Cache hit! Found original long URL in 1ms.", "result": "ok" },
+        { "from": "backend-1", "to": "client-1", "log": "302 Found — redirects visitor and increments click count.", "result": "ok" }
+      ]
+    }
+  ]
+}

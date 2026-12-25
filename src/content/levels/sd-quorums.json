@@ -1,0 +1,81 @@
+{
+  "id": "quorums",
+  "track": "system-design",
+  "title": "DDIA: Leaderless quorums",
+  "concepts": [
+    "Leaderless replication",
+    "Quorum condition (w + r > n)",
+    "Concurrent conflicts"
+  ],
+  "traffic": {
+    "minRps": 100,
+    "maxRps": 600,
+    "defaultRps": 450,
+    "targetRps": 450,
+    "tradeoff": "Leaderless quorums stay available even if a node crashes, but you pay higher latency waiting for multiple replicas and must resolve concurrent write conflicts."
+  },
+  "steps": [
+    {
+      "id": "ddia2-n1",
+      "type": "place",
+      "block": "quorumNode",
+      "instruction": "Place the first Quorum replica node. One node alone cannot handle 450 RPS!",
+      "hint": "Place a Quorum node onto the canvas.",
+      "success": "With n = 1, there is no fault tolerance and the node is overloaded.",
+      "adds": [{ "type": "addBlock", "id": "qnode-1", "kind": "quorumNode" }]
+    },
+    {
+      "id": "ddia2-n2",
+      "type": "place",
+      "block": "quorumNode",
+      "instruction": "Place a second Quorum node so writes and reads can overlap across replicas.",
+      "hint": "Place a second Quorum node onto the canvas.",
+      "success": "Load drops to 225 RPS per node — healthy! Now add a 3rd node so you can survive one failure.",
+      "adds": [
+        { "type": "addBlock", "id": "qnode-2", "kind": "quorumNode" },
+        { "type": "addConnection", "from": "qnode-1", "to": "qnode-2", "label": "Replicate" }
+      ]
+    },
+    {
+      "id": "ddia2-n3",
+      "type": "place",
+      "block": "quorumNode",
+      "instruction": "Place the third Quorum node (n = 3). With w = 2 and r = 2, one node can fail safely!",
+      "hint": "Place a third Quorum node onto the canvas.",
+      "success": "With n = 3, w = 2, r = 2: at least one node in every read holds the latest write.",
+      "adds": [
+        { "type": "addBlock", "id": "qnode-3", "kind": "quorumNode" },
+        { "type": "addConnection", "from": "qnode-2", "to": "qnode-3", "label": "Replicate" }
+      ]
+    },
+    {
+      "id": "ddia2-rule",
+      "type": "choice",
+      "instruction": "From DDIA Ch. 5: With n = 3 replicas, when is a read guaranteed to overlap with the latest write?",
+      "question": "Choose the quorum rule:",
+      "hint": "The sum of write replicas (w) and read replicas (r) must exceed total replicas (n).",
+      "success": "w + r > n guarantees at least one up-to-date replica is included in every read.",
+      "options": [
+        {
+          "id": "quorum-overlap",
+          "label": "When w + r > n (for example, w = 2 and r = 2 with n = 3)",
+          "correct": true,
+          "consequence": "One overlapping replica carries the newest version number."
+        },
+        {
+          "id": "quorum-one",
+          "label": "When w = 1 and r = 1 regardless of n",
+          "correct": false,
+          "consequence": "A read can hit a completely different stale replica and miss the latest write."
+        }
+      ]
+    },
+    {
+      "id": "ddia2-run",
+      "type": "run",
+      "instruction": "Verify all 3 quorum nodes are green at 450 RPS, then finish.",
+      "hint": "Press Finish level when ready.",
+      "success": "Great! You mastered leaderless quorum replication from DDIA."
+    }
+  ]
+}

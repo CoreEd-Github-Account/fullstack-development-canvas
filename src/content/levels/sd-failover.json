@@ -1,0 +1,93 @@
+{
+  "id": "failover",
+  "track": "system-design",
+  "title": "System design: Failover & HA",
+  "concepts": [
+    "Single point of failure",
+    "Health checks",
+    "High availability"
+  ],
+  "traffic": {
+    "minRps": 50,
+    "maxRps": 240,
+    "defaultRps": 180,
+    "targetRps": 180,
+    "tradeoff": "High availability eliminates single points of failure, but it costs more to run redundant servers and requires automated health checks and failover drills."
+  },
+  "steps": [
+    {
+      "id": "sd6-backend-1",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Place one Backend server. If this single machine crashes, the entire site goes down!",
+      "hint": "Place the Backend block onto the canvas.",
+      "success": "Right now this server is a single point of failure and overloaded at 180 RPS.",
+      "adds": [{ "type": "addBlock", "id": "backend-1", "kind": "backend" }]
+    },
+    {
+      "id": "sd6-lb",
+      "type": "place",
+      "block": "loadBalancer",
+      "instruction": "Add a Load balancer to route traffic away from unhealthy servers.",
+      "hint": "Place the Load balancer block onto the canvas.",
+      "success": "The load balancer can now switch traffic to a healthy backup automatically.",
+      "adds": [
+        { "type": "addBlock", "id": "lb-1", "kind": "loadBalancer" },
+        { "type": "addConnection", "from": "lb-1", "to": "backend-1", "label": "Primary" }
+      ]
+    },
+    {
+      "id": "sd6-hc",
+      "type": "place",
+      "block": "healthCheck",
+      "instruction": "Add a Health check monitor to detect crashed servers within seconds.",
+      "hint": "Place the Health check block onto the canvas.",
+      "success": "Automated pings to /health catch failures before users keep hitting dead nodes.",
+      "adds": [
+        { "type": "addBlock", "id": "hc-1", "kind": "healthCheck" },
+        { "type": "addConnection", "from": "hc-1", "to": "lb-1", "label": "Status" }
+      ]
+    },
+    {
+      "id": "sd6-backend-2",
+      "type": "place",
+      "block": "backend",
+      "instruction": "Add a standby Backend server so traffic stays online if one crashes.",
+      "hint": "Place a second Backend block onto the canvas.",
+      "success": "Both servers share the load (90 RPS each) — zero single points of failure!",
+      "adds": [
+        { "type": "addBlock", "id": "backend-2", "kind": "backend" },
+        { "type": "addConnection", "from": "lb-1", "to": "backend-2", "label": "Backup" }
+      ]
+    },
+    {
+      "id": "sd6-tradeoff",
+      "type": "choice",
+      "instruction": "What is the main trade-off of running redundant servers with automatic failover?",
+      "question": "Choose the high-availability trade-off:",
+      "hint": "Think about infrastructure billing and maintenance.",
+      "success": "Yes! Redundancy costs more and needs regular failover testing so backup servers actually work during an outage.",
+      "options": [
+        {
+          "id": "cost-and-testing",
+          "label": "Higher infrastructure cost and ongoing need to test failover",
+          "correct": true,
+          "consequence": "Running spare capacity is insurance against expensive downtime."
+        },
+        {
+          "id": "zero-bugs",
+          "label": "Failover automatically fixes syntax bugs in your code",
+          "correct": false,
+          "consequence": "Redundancy handles hardware/process crashes, not application bugs deployed everywhere."
+        }
+      ]
+    },
+    {
+      "id": "sd6-run",
+      "type": "run",
+      "instruction": "Verify all servers are healthy at 180 RPS, then finish the level.",
+      "hint": "Press Finish level to complete Failover & HA.",
+      "success": "Well done! Your system survives a server failure without downtime."
+    }
+  ]
+}
