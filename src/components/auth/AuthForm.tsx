@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ThreeBackdrop } from "@/components/canvas/ThreeBackdrop";
 import { MascotBuddy, type MascotEmotion } from "@/components/game/MascotBuddy";
 
@@ -13,7 +12,6 @@ interface AuthFormProps {
 }
 
 export function AuthForm({ mode }: AuthFormProps) {
-  const router = useRouter();
   const isSignup = mode === "signup";
 
   const [name, setName] = useState("");
@@ -68,12 +66,17 @@ export function AuthForm({ mode }: AuthFormProps) {
       const params = new URLSearchParams(window.location.search);
       const nextParam = params.get("next");
       const safeNext =
-        nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+        nextParam &&
+        nextParam.startsWith("/") &&
+        !nextParam.startsWith("//") &&
+        !nextParam.startsWith("/login") &&
+        !nextParam.startsWith("/signup")
           ? nextParam
           : "/learn";
       window.setTimeout(() => {
-        router.push(safeNext);
-        router.refresh();
+        // Full navigation ensures proxy.ts and Server Components receive the
+        // new HttpOnly session cookie instead of hitting a stale prefetched redirect.
+        window.location.assign(safeNext);
       }, 450);
     } catch {
       setError("Network error. Please check your connection and try again.");
