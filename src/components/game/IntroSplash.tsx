@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 const LANG_STORAGE_KEY = "systemcraft-lang";
+const CACHE_NAME = "systemcraft-intro-cache";
+const CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes
 
 type IntroLanguage = "en" | "ur";
 
@@ -13,10 +15,18 @@ const VIDEO_SRC: Record<IntroLanguage, string> = {
 
 export function IntroSplash() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const blobUrlsRef = useRef<Partial<Record<IntroLanguage, string>>>({});
+  const cleanupTimerRef = useRef<number | null>(null);
+
   const [phase, setPhase] = useState<"hidden" | "language" | "playing" | "fading">("hidden");
   const [language, setLanguage] = useState<IntroLanguage>("en");
   const [muted, setMuted] = useState(false);
   const [buffering, setBuffering] = useState(true);
+  const [readyMap, setReadyMap] = useState<Record<IntroLanguage, boolean>>({
+    en: false,
+    ur: false,
+  });
+  const [activeSrc, setActiveSrc] = useState<string>(VIDEO_SRC.en);
 
   useEffect(() => {
     const reduced =
@@ -28,22 +38,98 @@ export function IntroSplash() {
     return () => window.clearTimeout(id);
   }, []);
 
-  // Pre-warm both videos via browser link preload while the user chooses a language
+  // Pre-fetch both videos into browser Cache API + RAM Blob URLs while on language selector,
+  // then automatically evict and revoke them after 2 minutes.
   useEffect(() => {
-    if (phase !== "language") return;
-    const links: HTMLLinkElement[] = [];
-    for (const src of Object.values(VIDEO_SRC)) {
-      const link = document.createElement("link");
-      link.rel = "preload";
-      link.as = "video";
-      link.href = src;
-      document.head.appendChild(link);
-      links.push(link);
-    }
+    if (phase === "hidden") return;
+    if (cleanupTimerRef.current !== null) return;
+
+    let cancelled = false;
+    const controllers: AbortController[] = [];
+
+    const clearCachedVideos = async () => {
+      for (const lang of ["en", "ur"] as IntroLanguage[]) {
+        const url = blobUrlsRef.current[lang];
+        if (url) {
+          URL.revokeObjectURL(url);
+          delete blobUrlsRef.current[lang];
+        }
+      }
+      if ("caches" in window) {
+        try {
+          await window.caches.delete(CACHE_NAME);
+        } catch {
+          // Ignore cache cleanup errors.
+        }
+      }
+    };
+
+    const preloadOne = async (lang: IntroLanguage) => {
+      const remoteUrl = VIDEO_SRC[lang];
+      const controller = new AbortController();
+      controllers.push(controller);
+
+      try {
+        let blob: Blob | null = null;
+        if ("caches" in window) {
+          const cache = await window.caches.open(CACHE_NAME);
+          const cached = await cache.match(remoteUrl);
+          if (cached) {
+            blob = await cached.blob();
+          } else {
+            const response = await fetch(remoteUrl, { signal: controller.signal });
+            if (response.ok) {
+              await cache.put(remoteUrl, response.clone());
+              blob = await response.blob();
+            }
+          }
+        } else {
+          const response = await fetch(remoteUrl, { signal: controller.signal });
+          if (response.ok) {
+            blob = await response.blob();
+          }
+        }
+
+        if (blob && !cancelled) {
+          const blobUrl = URL.createObjectURL(blob);
+          blobUrlsRef.current[lang] = blobUrl;
+          setReadyMap((prev) => ({ ...prev, [lang]: true }));
+        }
+      } catch {
+        // Fallback: native <video> streaming from Vercel Blob URL still works.
+      }
+    };
+
+    void Promise.all([preloadOne("en"), preloadOne("ur")]);
+
+    // Remove both videos from cache and memory after 2 minutes.
+    cleanupTimerRef.current = window.setTimeout(() => {
+      void clearCachedVideos();
+      cleanupTimerRef.current = null;
+    }, CACHE_TTL_MS);
+
     return () => {
-      links.forEach((l) => l.remove());
+      cancelled = true;
+      controllers.forEach((c) => c.abort());
     };
   }, [phase]);
+
+  // Revoke object URLs on unmount (keeping Cache API TTL timer simple).
+  useEffect(() => {
+    return () => {
+      for (const lang of ["en", "ur"] as IntroLanguage[]) {
+        const url = blobUrlsRef.current[lang];
+        if (url) {
+          URL.revokeObjectURL(url);
+          delete blobUrlsRef.current[lang];
+        }
+      }
+      if (cleanupTimerRef.current !== null) {
+        window.clearTimeout(cleanupTimerRef.current);
+        cleanupTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (phase !== "playing") return;
@@ -59,7 +145,7 @@ export function IntroSplash() {
         void video.play().catch(() => {});
       });
     }
-  }, [language, phase]);
+  }, [activeSrc, phase]);
 
   const dismiss = () => {
     setPhase("fading");
@@ -68,7 +154,9 @@ export function IntroSplash() {
 
   const selectLanguage = (lang: IntroLanguage) => {
     setLanguage(lang);
-    setBuffering(true);
+    const cachedBlobUrl = blobUrlsRef.current[lang];
+    setActiveSrc(cachedBlobUrl ?? VIDEO_SRC[lang]);
+    setBuffering(!cachedBlobUrl);
     try {
       window.localStorage.setItem(LANG_STORAGE_KEY, lang);
     } catch {
@@ -135,17 +223,23 @@ export function IntroSplash() {
             <button
               type="button"
               onClick={() => selectLanguage("en")}
-              className="card-3d rounded-2xl border-2 border-indigo-300/80 bg-gradient-to-br from-[#6366f1] to-[#4f46e5] px-5 py-4 text-base font-bold text-white shadow-[0_6px_0_0_#3730a3] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400 cursor-pointer"
+              className="card-3d flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-indigo-300/80 bg-gradient-to-br from-[#6366f1] to-[#4f46e5] px-5 py-4 text-base font-bold text-white shadow-[0_6px_0_0_#3730a3] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-400 cursor-pointer"
             >
-              English
+              <span>English</span>
+              <span className="text-[10px] font-medium opacity-85">
+                {readyMap.en ? "Ready" : "Caching…"}
+              </span>
             </button>
             <button
               type="button"
               onClick={() => selectLanguage("ur")}
               dir="rtl"
-              className="card-3d rounded-2xl border-2 border-emerald-300/80 bg-gradient-to-br from-[#10b981] to-[#059669] px-5 py-4 text-lg font-bold text-white shadow-[0_6px_0_0_#047857] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400 cursor-pointer"
+              className="card-3d flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-emerald-300/80 bg-gradient-to-br from-[#10b981] to-[#059669] px-5 py-4 text-lg font-bold text-white shadow-[0_6px_0_0_#047857] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400 cursor-pointer"
             >
-              اردو (Urdu)
+              <span>اردو (Urdu)</span>
+              <span className="text-[10px] font-medium opacity-85" dir="ltr">
+                {readyMap.ur ? "Ready" : "Caching…"}
+              </span>
             </button>
           </div>
 
@@ -173,8 +267,8 @@ export function IntroSplash() {
               ) : null}
               <video
                 ref={videoRef}
-                key={language}
-                src={VIDEO_SRC[language]}
+                key={activeSrc}
+                src={activeSrc}
                 preload="auto"
                 autoPlay
                 muted={muted}
