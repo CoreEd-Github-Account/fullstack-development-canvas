@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getMusicMutedSnapshot } from "@/components/layout/BackgroundMusic";
 
 export type MascotEmotion =
   | "idle"
@@ -71,7 +72,123 @@ const EMOTION_MAP: Record<MascotEmotion, EmotionVisual> = {
   },
 };
 
-function useTypewriter(text: string, speedMs = 20) {
+let sharedTypeCtx: AudioContext | null = null;
+let lastGiggleTime = 0;
+
+function getSharedAudioCtx(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  if (!sharedTypeCtx) {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return null;
+    sharedTypeCtx = new AudioCtx();
+  }
+  if (sharedTypeCtx.state === "suspended") {
+    void sharedTypeCtx.resume().catch(() => {});
+  }
+  return sharedTypeCtx;
+}
+
+function playBabyGiggle() {
+  if (typeof window === "undefined") return;
+  if (getMusicMutedSnapshot()) return;
+
+  const nowMs = Date.now();
+  if (nowMs - lastGiggleTime < 650) return;
+  lastGiggleTime = nowMs;
+
+  try {
+    const ctx = getSharedAudioCtx();
+    if (!ctx || ctx.state !== "running") return;
+
+    const base = ctx.currentTime;
+    // Playful 5-syllable bubbly baby giggle ("hee-hee-hee-he-he!")
+    const bursts = [
+      { offset: 0.0, startHz: 620, peakHz: 940, dur: 0.095, vol: 0.24 },
+      { offset: 0.11, startHz: 700, peakHz: 1080, dur: 0.09, vol: 0.26 },
+      { offset: 0.215, startHz: 760, peakHz: 1180, dur: 0.085, vol: 0.25 },
+      { offset: 0.315, startHz: 820, peakHz: 1240, dur: 0.075, vol: 0.2 },
+      { offset: 0.405, startHz: 740, peakHz: 1040, dur: 0.085, vol: 0.16 },
+    ];
+
+    for (const b of bursts) {
+      const t = base + b.offset;
+      const osc = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      // Warm vocal-like fundamental + soft harmonic overtone
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(b.startHz, t);
+      osc.frequency.exponentialRampToValueAtTime(b.peakHz, t + b.dur * 0.45);
+      osc.frequency.exponentialRampToValueAtTime(b.startHz * 1.12, t + b.dur);
+
+      overtone.type = "triangle";
+      overtone.frequency.setValueAtTime(b.startHz * 2.02, t);
+      overtone.frequency.exponentialRampToValueAtTime(b.peakHz * 1.98, t + b.dur * 0.45);
+      overtone.frequency.exponentialRampToValueAtTime(b.startHz * 2.1, t + b.dur);
+
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(b.peakHz * 1.25, t);
+      filter.Q.setValueAtTime(1.8, t);
+
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(b.vol, t + b.dur * 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + b.dur);
+
+      const overtoneGain = ctx.createGain();
+      overtoneGain.gain.setValueAtTime(0.22, t);
+
+      osc.connect(filter);
+      overtone.connect(overtoneGain);
+      overtoneGain.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(t);
+      overtone.start(t);
+      osc.stop(t + b.dur + 0.01);
+      overtone.stop(t + b.dur + 0.01);
+    }
+  } catch {
+    // Ignore audio errors if blocked or unavailable.
+  }
+}
+
+function playTypeTick(charIndex: number) {
+  if (typeof window === "undefined") return;
+  if (getMusicMutedSnapshot()) return;
+
+  try {
+    const ctx = getSharedAudioCtx();
+    if (!ctx || ctx.state !== "running") return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    // Gentle alternating pitch for a soft, playful typewriter feel
+    const pitch = 680 + (charIndex % 4) * 42;
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(pitch, now);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 0.72, now + 0.024);
+
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.03);
+  } catch {
+    // Ignore audio errors if blocked or unavailable.
+  }
+}
+
+function useTypewriter(text: string, speedMs = 20, playSound = false) {
   const [state, setState] = useState<{ target: string; count: number }>({
     target: text,
     count: 0,
@@ -94,6 +211,10 @@ function useTypewriter(text: string, speedMs = 20) {
     const intervalId = window.setInterval(() => {
       i += 1;
       setState({ target: text, count: i });
+      const ch = text[i - 1];
+      if (playSound && ch && ch !== " " && i % 2 === 1) {
+        playTypeTick(i);
+      }
       if (i >= text.length) {
         window.clearInterval(intervalId);
       }
@@ -103,7 +224,7 @@ function useTypewriter(text: string, speedMs = 20) {
       window.clearTimeout(resetId);
       window.clearInterval(intervalId);
     };
-  }, [speedMs, text]);
+  }, [playSound, speedMs, text]);
 
   const count = state.target === text ? state.count : 0;
   return {
@@ -119,6 +240,7 @@ interface MascotBuddyProps {
   height?: number;
   layout?: "stacked" | "inline";
   typewriter?: boolean;
+  hoverGiggle?: boolean;
 }
 
 export function MascotBuddy({
@@ -127,11 +249,12 @@ export function MascotBuddy({
   width = 180,
   layout = "stacked",
   typewriter = true,
+  hoverGiggle = false,
 }: MascotBuddyProps) {
   const [hop, setHop] = useState(0);
   const cfg = EMOTION_MAP[emotion];
   const text = message ?? cfg.defaultMessage;
-  const typed = useTypewriter(text, 20);
+  const typed = useTypewriter(text, 20, typewriter);
   const shownText = typewriter ? typed.displayed : text;
   const showCursor = typewriter && typed.isTyping;
 
@@ -139,6 +262,11 @@ export function MascotBuddy({
     <button
       type="button"
       onClick={() => setHop((n) => n + 1)}
+      onPointerEnter={(event) => {
+        if (hoverGiggle && event.pointerType !== "touch") {
+          playBabyGiggle();
+        }
+      }}
       title="Click your guide!"
       className={`group shrink-0 overflow-hidden rounded-3xl border-2 bg-[#0f141c] shadow-[0_14px_30px_-10px_rgba(15,23,42,0.45)] transition-transform hover:scale-[1.03] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${cfg.ringClass} ${
         hop > 0 ? "mascot-bounce" : cfg.anim
@@ -150,7 +278,7 @@ export function MascotBuddy({
       <img
         src={cfg.src}
         alt={cfg.alt}
-        className="h-full w-full object-contain object-center select-none brightness-[1.12] saturate-[1.25] contrast-[1.06]"
+        className="h-full w-full object-cover object-center scale-[1.06] select-none brightness-[1.1] saturate-[1.2] contrast-[1.05]"
         draggable={false}
       />
     </button>

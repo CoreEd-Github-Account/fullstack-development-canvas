@@ -9,7 +9,7 @@ import {
   PROGRESS_STORAGE_KEY,
 } from "@/store/progress";
 import { MascotBuddy } from "./MascotBuddy";
-import { IntroSplash } from "./IntroSplash";
+import { ThinkingMascotVideo } from "./ThinkingMascotVideo";
 import { ThreeBackdrop } from "@/components/canvas/ThreeBackdrop";
 
 type TrackId = "backend" | "frontend" | "database";
@@ -69,8 +69,6 @@ const TRACKS: TrackOption[] = [
     dotClass: "bg-[#3d5a73]",
     stacks: [
       { id: "express", label: "Node.js with Express", available: true },
-      { id: "fastapi", label: "Python FastAPI", available: false },
-      { id: "spring", label: "Java Spring Boot", available: false },
     ],
   },
   {
@@ -81,8 +79,6 @@ const TRACKS: TrackOption[] = [
     dotClass: "bg-slate-500",
     stacks: [
       { id: "react", label: "React", available: true },
-      { id: "vue", label: "Vue", available: false },
-      { id: "angular", label: "Angular", available: false },
     ],
   },
   {
@@ -147,7 +143,13 @@ function getProgressRaw(): string {
 export function HomePicker() {
   const [mode, setMode] = useState<HomeMode>("home");
   const [selectedTrackId, setSelectedTrackId] = useState<TrackId | null>(null);
+  const [isHoveringCard, setIsHoveringCard] = useState(false);
   const selectedTrack = TRACKS.find((track) => track.id === selectedTrackId) ?? null;
+
+  const hoverHandlers = {
+    onPointerEnter: () => setIsHoveringCard(true),
+    onPointerLeave: () => setIsHoveringCard(false),
+  };
 
   const rawProgress = useSyncExternalStore(
     subscribeProgress,
@@ -157,8 +159,7 @@ export function HomePicker() {
   const progress = rawProgress === EMPTY_JSON ? createEmptyProgress() : loadProgress();
   const sdUnlocked = isSystemDesignUnlocked(progress);
 
-  const alienEmotion =
-    mode === "projects" || selectedTrack ? "correct" : "idle";
+  const alienEmotion = isHoveringCard ? "correct" : "idle";
   const alienMessage =
     mode === "home"
       ? "Hi! I'm Byte. Choose Concepts or Projects to begin."
@@ -169,8 +170,7 @@ export function HomePicker() {
           : "Choose a track to start learning calmly.";
 
   return (
-    <main className="relative flex-1 canvas-grid flex items-center justify-center p-6 overflow-x-hidden">
-      <IntroSplash />
+    <main className="relative flex-1 canvas-grid flex flex-col items-center justify-center p-6 overflow-x-hidden">
       <ThreeBackdrop />
 
       <div className="relative z-10 w-full max-w-6xl flex flex-col xl:flex-row items-center xl:items-start justify-center gap-8">
@@ -191,7 +191,9 @@ export function HomePicker() {
               <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <button
                   type="button"
+                  {...hoverHandlers}
                   onClick={() => {
+                    setIsHoveringCard(false);
                     setSelectedTrackId(null);
                     setMode("concepts");
                   }}
@@ -209,7 +211,11 @@ export function HomePicker() {
 
                 <button
                   type="button"
-                  onClick={() => setMode("projects")}
+                  {...hoverHandlers}
+                  onClick={() => {
+                    setIsHoveringCard(false);
+                    setMode("projects");
+                  }}
                   className={`card-3d text-left rounded-2xl border p-7 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${CALM_CARD_PRIMARY}`}
                 >
                   <div className="h-2.5 w-2.5 rounded-full bg-[#3f6b5f]" aria-hidden="true" />
@@ -243,6 +249,7 @@ export function HomePicker() {
                   <Link
                     key={project.id}
                     href={`/play/project/${project.id}?stack=express`}
+                    {...hoverHandlers}
                     className={`card-3d rounded-2xl border p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${CALM_CARD_PRIMARY}`}
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -282,7 +289,11 @@ export function HomePicker() {
                   <button
                     key={track.id}
                     type="button"
-                    onClick={() => setSelectedTrackId(track.id)}
+                    {...hoverHandlers}
+                    onClick={() => {
+                      setIsHoveringCard(false);
+                      setSelectedTrackId(track.id);
+                    }}
                     className={`card-3d text-left rounded-2xl border p-5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${CALM_CARD_PRIMARY}`}
                   >
                     <div className={`h-2.5 w-2.5 rounded-full ${track.dotClass}`} aria-hidden="true" />
@@ -321,6 +332,7 @@ export function HomePicker() {
                       <Link
                         key={item.id}
                         href={`/play/system-design/${item.id}?stack=architecture`}
+                        {...hoverHandlers}
                         className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 p-4 hover:border-slate-400 dark:hover:border-slate-500 transition-colors"
                       >
                         <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -368,12 +380,19 @@ export function HomePicker() {
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
                 The stack only changes the code examples and block labels.
               </p>
-              <div className="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div
+                className={`mt-7 grid gap-4 ${
+                  selectedTrack.stacks.length === 1
+                    ? "grid-cols-1 max-w-xs"
+                    : "grid-cols-1 sm:grid-cols-3"
+                }`}
+              >
                 {selectedTrack.stacks.map((stack) =>
                   stack.available ? (
                     <Link
                       key={stack.id}
                       href={`/play/${selectedTrack.id}/${selectedTrack.firstLevelId}?stack=${stack.id}`}
+                      {...hoverHandlers}
                       className={`card-3d rounded-2xl border p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${CALM_CARD_PRIMARY}`}
                     >
                       <div className="text-base font-bold">{stack.label}</div>
@@ -406,11 +425,16 @@ export function HomePicker() {
           <MascotBuddy
             emotion={alienEmotion}
             message={alienMessage}
-            width={220}
-            height={220}
+            width={280}
+            height={280}
             layout="stacked"
           />
         </div>
+      </div>
+
+      {/* Transparent thinking/walking mascot pacing along the bottom left of /learn */}
+      <div className="pointer-events-none relative z-10 mt-4 flex w-full justify-start">
+        <ThinkingMascotVideo className="w-full max-w-md" />
       </div>
     </main>
   );

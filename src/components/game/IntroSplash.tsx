@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { BG_MUSIC_START_EVENT } from "@/components/layout/BackgroundMusic";
 
 const LANG_STORAGE_KEY = "systemcraft-lang";
@@ -14,12 +15,13 @@ const VIDEO_SRC: Record<IntroLanguage, string> = {
   ur: "/intro-ur.mp4",
 };
 
-export function IntroSplash() {
+export function IntroSplash({ redirectTo }: { redirectTo?: string } = {}) {
+  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const blobUrlsRef = useRef<Partial<Record<IntroLanguage, string>>>({});
   const cleanupTimerRef = useRef<number | null>(null);
 
-  const [phase, setPhase] = useState<"hidden" | "language" | "playing" | "fading">("hidden");
+  const [phase, setPhase] = useState<"hidden" | "language" | "playing" | "fading">("language");
   const [language, setLanguage] = useState<IntroLanguage>("en");
   const [muted, setMuted] = useState(false);
   const [buffering, setBuffering] = useState(true);
@@ -33,11 +35,10 @@ export function IntroSplash() {
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
-
-    const id = window.setTimeout(() => setPhase("language"), 0);
-    return () => window.clearTimeout(id);
-  }, []);
+    if (reduced && redirectTo) {
+      router.replace(redirectTo);
+    }
+  }, [redirectTo, router]);
 
   // Pre-fetch both videos into browser Cache API + RAM Blob URLs while on language selector,
   // then automatically evict and revoke them after 2 minutes.
@@ -115,14 +116,20 @@ export function IntroSplash() {
     };
   }, [phase]);
 
-  // Revoke object URLs on unmount (keeping Cache API TTL timer simple).
+  // Stop video playback & revoke object URLs on unmount.
   useEffect(() => {
+    const video = videoRef.current;
+    const blobUrls = blobUrlsRef.current;
     return () => {
+      if (video) {
+        video.pause();
+        video.muted = true;
+      }
       for (const lang of ["en", "ur"] as IntroLanguage[]) {
-        const url = blobUrlsRef.current[lang];
+        const url = blobUrls[lang];
         if (url) {
           URL.revokeObjectURL(url);
-          delete blobUrlsRef.current[lang];
+          delete blobUrls[lang];
         }
       }
       if (cleanupTimerRef.current !== null) {
@@ -149,9 +156,21 @@ export function IntroSplash() {
   }, [activeSrc, phase]);
 
   const dismiss = () => {
+    const video = videoRef.current;
+    if (video) {
+      video.pause();
+      video.muted = true;
+      video.currentTime = 0;
+    }
     window.dispatchEvent(new Event(BG_MUSIC_START_EVENT));
     setPhase("fading");
-    window.setTimeout(() => setPhase("hidden"), 450);
+    window.setTimeout(() => {
+      if (redirectTo) {
+        router.push(redirectTo);
+      } else {
+        setPhase("hidden");
+      }
+    }, 380);
   };
 
   const selectLanguage = (lang: IntroLanguage) => {
@@ -244,14 +263,6 @@ export function IntroSplash() {
               </span>
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={dismiss}
-            className="mt-6 text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-          >
-            Skip intro &rarr;
-          </button>
         </div>
       ) : (
         <div className="relative z-10 flex w-full max-w-4xl flex-col items-center">

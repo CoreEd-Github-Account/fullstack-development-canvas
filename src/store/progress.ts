@@ -141,6 +141,20 @@ export function recordLevelCompletion(
     completedAt: new Date().toISOString(),
   };
   saveProgress(current, storage);
+
+  // Best-effort sync to Supabase Postgres when running in the browser with default storage
+  if (typeof window !== "undefined" && storage === getDefaultStorage()) {
+    void fetch("/api/progress", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        levelKey,
+        score: record.score,
+        stack: record.stack,
+        concepts: record.concepts,
+      }),
+    }).catch(() => {});
+  }
 }
 
 export function clearProgress(storage: StorageLike | null = getDefaultStorage()): void {

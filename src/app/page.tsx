@@ -1,11 +1,5 @@
-import { TopBar } from "@/components/layout/TopBar";
-import { HomePicker } from "@/components/game/HomePicker";
+import { IntroSplash } from "@/components/game/IntroSplash";
 
 export default function HomePage() {
-  return (
-    <div className="min-h-screen flex flex-col">
-      <TopBar />
-      <HomePicker />
-    </div>
-  );
+  return <IntroSplash redirectTo="/learn" />;
 }

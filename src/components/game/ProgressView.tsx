@@ -11,6 +11,7 @@ import {
   type ProgressData,
 } from "@/store/progress";
 import { MascotBuddy } from "./MascotBuddy";
+import { ThinkingMascotVideo } from "./ThinkingMascotVideo";
 
 interface LevelCatalogItem {
   key: string;
@@ -281,18 +282,16 @@ export function ProgressView() {
           </p>
         </div>
 
-        <MascotBuddy
-          emotion={completedEntries.length > 0 ? "completed" : "idle"}
-          message={
-            completedEntries.length > 0
-              ? `Awesome! You completed ${completedEntries.length} level${completedEntries.length === 1 ? "" : "s"}!`
-              : "Finish your first level to unlock more badges!"
-          }
-          width={92}
-          height={102}
-          layout="inline"
-          typewriter
-        />
+        {completedEntries.length > 0 ? (
+          <MascotBuddy
+            emotion="completed"
+            message={`Awesome! You completed ${completedEntries.length} level${completedEntries.length === 1 ? "" : "s"}!`}
+            width={92}
+            height={102}
+            layout="inline"
+            typewriter
+          />
+        ) : null}
 
         {!confirmingReset ? (
           <button
@@ -324,6 +323,15 @@ export function ProgressView() {
           </div>
         )}
       </div>
+
+      {completedEntries.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 px-4 py-3">
+          <ThinkingMascotVideo
+            label="Thinking about your first level… pick one below to begin!"
+            className="w-full max-w-md mx-auto"
+          />
+        </div>
+      ) : null}
 
       <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">

@@ -411,10 +411,11 @@ export function CanvasWorkspace({
               <MascotBuddy
                 emotion={mascotEmotion}
                 message={mascotMessage}
-                width={150}
-                height={150}
+                width={176}
+                height={176}
                 layout="stacked"
                 typewriter
+                hoverGiggle
               />
             </div>
           </div>
