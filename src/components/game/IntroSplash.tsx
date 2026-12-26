@@ -9,8 +9,8 @@ const CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes
 type IntroLanguage = "en" | "ur";
 
 const VIDEO_SRC: Record<IntroLanguage, string> = {
-  en: "https://26iylmytucdeqhrg.public.blob.vercel-storage.com/Fluffy_waves_at_audience_c94c127a.mp4",
-  ur: "https://26iylmytucdeqhrg.public.blob.vercel-storage.com/Fluffy_waves_and_speaks_adc42f46.mp4",
+  en: "/intro-en.mp4",
+  ur: "/intro-ur.mp4",
 };
 
 export function IntroSplash() {
@@ -273,6 +273,7 @@ export function IntroSplash() {
                 autoPlay
                 muted={muted}
                 playsInline
+                onLoadedData={() => setBuffering(false)}
                 onCanPlay={() => setBuffering(false)}
                 onPlaying={() => setBuffering(false)}
                 onWaiting={() => setBuffering(true)}
