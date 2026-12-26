@@ -8,8 +8,8 @@ const LANG_STORAGE_KEY = "systemcraft-lang";
 type IntroLanguage = "en" | "ur";
 
 const VIDEO_SRC: Record<IntroLanguage, string> = {
-  en: "/intro-en.mp4",
-  ur: "/intro-ur.mp4",
+  en: "https://26iylmytucdeqhrg.public.blob.vercel-storage.com/Fluffy_waves_at_audience_c94c127a.mp4",
+  ur: "https://26iylmytucdeqhrg.public.blob.vercel-storage.com/Fluffy_waves_and_speaks_adc42f46.mp4",
 };
 
 export function IntroSplash() {
@@ -38,17 +38,20 @@ export function IntroSplash() {
     }
   }, []);
 
-  // Pre-warm both videos in browser cache while the user chooses a language
+  // Pre-warm both videos via browser link preload while the user chooses a language
   useEffect(() => {
     if (phase !== "language") return;
-    const controllers: AbortController[] = [];
+    const links: HTMLLinkElement[] = [];
     for (const src of Object.values(VIDEO_SRC)) {
-      const controller = new AbortController();
-      controllers.push(controller);
-      void fetch(src, { signal: controller.signal, cache: "force-cache" }).catch(() => {});
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.as = "video";
+      link.href = src;
+      document.head.appendChild(link);
+      links.push(link);
     }
     return () => {
-      controllers.forEach((c) => c.abort());
+      links.forEach((l) => l.remove());
     };
   }, [phase]);
 
