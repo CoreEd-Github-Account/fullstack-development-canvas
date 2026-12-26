@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const INTRO_SESSION_KEY = "systemcraft-intro-played";
 const LANG_STORAGE_KEY = "systemcraft-lang";
 
 type IntroLanguage = "en" | "ur";
@@ -25,17 +24,8 @@ export function IntroSplash() {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
 
-    let alreadyPlayed = false;
-    try {
-      alreadyPlayed = window.sessionStorage.getItem(INTRO_SESSION_KEY) === "1";
-    } catch {
-      alreadyPlayed = false;
-    }
-
-    if (!alreadyPlayed) {
-      const id = window.setTimeout(() => setPhase("language"), 0);
-      return () => window.clearTimeout(id);
-    }
+    const id = window.setTimeout(() => setPhase("language"), 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   // Pre-warm both videos via browser link preload while the user chooses a language
@@ -72,11 +62,6 @@ export function IntroSplash() {
   }, [language, phase]);
 
   const dismiss = () => {
-    try {
-      window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
-    } catch {
-      // Ignore storage errors.
-    }
     setPhase("fading");
     window.setTimeout(() => setPhase("hidden"), 450);
   };
