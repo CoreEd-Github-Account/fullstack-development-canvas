@@ -17,6 +17,7 @@ export function IntroSplash() {
   const [phase, setPhase] = useState<"hidden" | "language" | "playing" | "fading">("hidden");
   const [language, setLanguage] = useState<IntroLanguage>("en");
   const [muted, setMuted] = useState(false);
+  const [buffering, setBuffering] = useState(true);
 
   useEffect(() => {
     const reduced =
@@ -37,13 +38,26 @@ export function IntroSplash() {
     }
   }, []);
 
+  // Pre-warm both videos in browser cache while the user chooses a language
+  useEffect(() => {
+    if (phase !== "language") return;
+    const controllers: AbortController[] = [];
+    for (const src of Object.values(VIDEO_SRC)) {
+      const controller = new AbortController();
+      controllers.push(controller);
+      void fetch(src, { signal: controller.signal, cache: "force-cache" }).catch(() => {});
+    }
+    return () => {
+      controllers.forEach((c) => c.abort());
+    };
+  }, [phase]);
+
   useEffect(() => {
     if (phase !== "playing") return;
     const video = videoRef.current;
     if (!video) return;
 
     video.muted = false;
-    setMuted(false);
     const playPromise = video.play();
     if (playPromise !== undefined) {
       playPromise.catch(() => {
@@ -66,6 +80,7 @@ export function IntroSplash() {
 
   const selectLanguage = (lang: IntroLanguage) => {
     setLanguage(lang);
+    setBuffering(true);
     try {
       window.localStorage.setItem(LANG_STORAGE_KEY, lang);
     } catch {
@@ -160,6 +175,14 @@ export function IntroSplash() {
           <div className="w-full rounded-[2rem] border-4 border-slate-700/90 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 p-3.5 sm:p-5 shadow-[0_30px_90px_-20px_rgba(14,165,233,0.35),0_12px_32px_rgba(0,0,0,0.65)]">
             {/* Screen */}
             <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[#051a33] ring-1 ring-white/10">
+              {buffering ? (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#051a33]/85 text-slate-200">
+                  <span className="h-8 w-8 animate-spin rounded-full border-2 border-sky-400 border-t-transparent" />
+                  <span className="text-xs font-medium tracking-wide">
+                    Loading video…
+                  </span>
+                </div>
+              ) : null}
               <video
                 ref={videoRef}
                 key={language}
@@ -168,6 +191,9 @@ export function IntroSplash() {
                 autoPlay
                 muted={muted}
                 playsInline
+                onCanPlay={() => setBuffering(false)}
+                onPlaying={() => setBuffering(false)}
+                onWaiting={() => setBuffering(true)}
                 onEnded={dismiss}
                 onError={dismiss}
                 className="h-full w-full object-contain"
@@ -182,7 +208,10 @@ export function IntroSplash() {
               <div className="flex items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setPhase("language")}
+                  onClick={() => {
+                    setBuffering(true);
+                    setPhase("language");
+                  }}
                   className="rounded-full border border-slate-600/80 bg-slate-800/80 px-3 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
                 >
                   Change language

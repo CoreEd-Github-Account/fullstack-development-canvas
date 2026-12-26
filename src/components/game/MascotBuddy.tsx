@@ -165,11 +165,17 @@ export function MascotBuddy({
         data-mascot-emotion={emotion}
       >
         {avatar}
-        <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-          {shownText}
-          {showCursor ? (
-            <span className="ml-0.5 inline-block h-3 w-0.5 animate-pulse bg-slate-500 align-middle" />
-          ) : null}
+        <p className="relative text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+          {/* Reserve exact final width & height so nothing shifts while typing */}
+          <span className="invisible select-none" aria-hidden="true">
+            {text}
+          </span>
+          <span className="absolute inset-0">
+            {shownText}
+            {showCursor ? (
+              <span className="ml-0.5 inline-block h-3 w-0.5 animate-pulse bg-slate-500 align-middle" />
+            ) : null}
+          </span>
         </p>
       </div>
     );
@@ -181,14 +187,22 @@ export function MascotBuddy({
       aria-live="polite"
       data-mascot-emotion={emotion}
     >
-      <div className="relative max-w-[320px] rounded-2xl border border-slate-300/90 dark:border-slate-600 bg-white/95 dark:bg-slate-900/95 px-4 py-3 text-center text-sm sm:text-[15px] font-medium leading-snug text-slate-800 dark:text-slate-100 shadow-lg backdrop-blur">
-        <span>{shownText}</span>
-        {showCursor ? (
-          <span
-            aria-hidden="true"
-            className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-[#5271e8] align-middle"
-          />
-        ) : null}
+      <div className="relative w-[290px] sm:w-[320px] rounded-2xl border border-slate-300/90 dark:border-slate-600 bg-white/95 dark:bg-slate-900/95 px-4 py-3 text-center text-sm sm:text-[15px] font-medium leading-snug text-slate-800 dark:text-slate-100 shadow-lg backdrop-blur">
+        {/* Reserve exact final height so the bubble and mascot never jump */}
+        <div className="relative">
+          <span className="invisible block select-none" aria-hidden="true">
+            {text}
+          </span>
+          <span className="absolute inset-0 block">
+            {shownText}
+            {showCursor ? (
+              <span
+                aria-hidden="true"
+                className="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-[#5271e8] align-middle"
+              />
+            ) : null}
+          </span>
+        </div>
         <span
           aria-hidden="true"
           className="absolute -bottom-2 right-12 sm:right-1/2 sm:translate-x-1/2 h-3.5 w-3.5 rotate-45 border-r border-b border-slate-300/90 dark:border-slate-600 bg-white/95 dark:bg-slate-900/95"
