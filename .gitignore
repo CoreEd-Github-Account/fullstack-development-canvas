@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local documentation and reference books
 _document/
+
+# local raw assets
+_assest/

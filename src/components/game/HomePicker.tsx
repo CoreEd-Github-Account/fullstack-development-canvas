@@ -9,6 +9,7 @@ import {
   PROGRESS_STORAGE_KEY,
 } from "@/store/progress";
 import { MascotBuddy } from "./MascotBuddy";
+import { IntroSplash } from "./IntroSplash";
 import { ThreeBackdrop } from "@/components/canvas/ThreeBackdrop";
 
 type TrackId = "backend" | "frontend" | "database";
@@ -169,6 +170,7 @@ export function HomePicker() {
 
   return (
     <main className="relative flex-1 canvas-grid flex items-center justify-center p-6 overflow-x-hidden">
+      <IntroSplash />
       <ThreeBackdrop />
 
       <div className="relative z-10 w-full max-w-6xl flex flex-col xl:flex-row items-center xl:items-start justify-center gap-8">
