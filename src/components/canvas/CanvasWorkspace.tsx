@@ -411,7 +411,7 @@ export function CanvasWorkspace({
               <MascotBuddy
                 emotion={mascotEmotion}
                 message={mascotMessage}
-                width={136}
+                width={150}
                 height={150}
                 layout="stacked"
                 typewriter

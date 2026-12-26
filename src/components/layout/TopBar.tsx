@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MusicToggleButton } from "./MusicToggleButton";
 
 interface TopBarProps {
   title?: string;
@@ -47,6 +48,7 @@ export function TopBar({ title }: TopBarProps) {
         >
           Progress
         </Link>
+        <MusicToggleButton />
       </nav>
     </header>
   );

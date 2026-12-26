@@ -125,7 +125,6 @@ export function MascotBuddy({
   emotion,
   message,
   width = 180,
-  height = 200,
   layout = "stacked",
   typewriter = true,
 }: MascotBuddyProps) {
@@ -141,17 +140,17 @@ export function MascotBuddy({
       type="button"
       onClick={() => setHop((n) => n + 1)}
       title="Click your guide!"
-      className={`group shrink-0 overflow-hidden rounded-3xl border-2 bg-[#0f141c] shadow-[0_14px_30px_-10px_rgba(15,23,42,0.45)] transition-transform hover:scale-[1.03] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${cfg.ringClass}`}
-      style={{ width, height }}
+      className={`group shrink-0 overflow-hidden rounded-3xl border-2 bg-[#0f141c] shadow-[0_14px_30px_-10px_rgba(15,23,42,0.45)] transition-transform hover:scale-[1.03] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${cfg.ringClass} ${
+        hop > 0 ? "mascot-bounce" : cfg.anim
+      }`}
+      key={`${emotion}-${hop}`}
+      style={{ width, height: width }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        key={`${emotion}-${hop}`}
         src={cfg.src}
         alt={cfg.alt}
-        className={`h-full w-full object-cover object-center select-none ${
-          hop > 0 ? "mascot-bounce" : cfg.anim
-        }`}
+        className="h-full w-full object-contain object-center select-none brightness-[1.12] saturate-[1.25] contrast-[1.06]"
         draggable={false}
       />
     </button>

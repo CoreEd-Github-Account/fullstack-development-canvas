@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BG_MUSIC_START_EVENT } from "@/components/layout/BackgroundMusic";
 
 const LANG_STORAGE_KEY = "systemcraft-lang";
 const CACHE_NAME = "systemcraft-intro-cache";
@@ -148,6 +149,7 @@ export function IntroSplash() {
   }, [activeSrc, phase]);
 
   const dismiss = () => {
+    window.dispatchEvent(new Event(BG_MUSIC_START_EVENT));
     setPhase("fading");
     window.setTimeout(() => setPhase("hidden"), 450);
   };

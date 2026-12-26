@@ -406,8 +406,8 @@ export function HomePicker() {
           <MascotBuddy
             emotion={alienEmotion}
             message={alienMessage}
-            width={190}
-            height={255}
+            width={220}
+            height={220}
             layout="stacked"
           />
         </div>
